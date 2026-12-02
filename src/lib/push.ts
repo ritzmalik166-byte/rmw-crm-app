@@ -7,9 +7,11 @@ import { useEffect, useRef } from "react";
 import { AppState, Platform } from "react-native";
 import { api } from "@/lib/api";
 
-/** Show notifications as banners even while the app is open. */
+let signedIn = false;
+
+/** Show notifications as banners even while the app is open, but never while signed out. */
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true }),
+  handleNotification: async () => ({ shouldShowBanner: signedIn, shouldShowList: signedIn, shouldPlaySound: signedIn, shouldSetBadge: signedIn }),
 });
 
 let currentToken: string | null = null;
@@ -44,8 +46,14 @@ export async function getPushToken(): Promise<string | null> {
 
 /** Remove this device's token from the server (call before signing out). */
 export async function unregisterPush() {
-  if (!currentToken) return;
-  const token = currentToken;
+  signedIn = false;
+  // After an app restart the in-memory token is gone, so look it up again (no permission prompt).
+  let token = currentToken;
+  if (!token && Device.isDevice && (await Notifications.getPermissionsAsync()).granted) {
+    const id = projectId();
+    if (id) token = (await Notifications.getExpoPushTokenAsync({ projectId: id }).catch(() => null))?.data ?? null;
+  }
+  if (!token) return;
   currentToken = null;
   await api("/crm/push/expo/unregister", { method: "POST", body: { token } }).catch(() => {});
 }
@@ -94,6 +102,7 @@ export function usePushNotifications(enabled: boolean) {
   const handledLaunch = useRef(false);
 
   useEffect(() => {
+    signedIn = enabled;
     if (!enabled) return;
     let cancelled = false;
     (async () => {
