@@ -48,6 +48,10 @@ jobs:
         if: steps.fp.outputs.build == 'true'
         run: eas build --platform android --profile preview --non-interactive --no-wait
 
+      - name: Build new development client (native changes)
+        if: steps.fp.outputs.build == 'true'
+        run: eas build --platform android --profile development --non-interactive --no-wait
+
       - name: Publish OTA update (JS changes)
         if: steps.fp.outputs.build == 'false'
         run: eas update --channel preview --platform android --message "${{ github.event.head_commit.message || 'Manual update' }}" --non-interactive
