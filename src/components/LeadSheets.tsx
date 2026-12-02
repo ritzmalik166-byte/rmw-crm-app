@@ -2,11 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { DateTimeField, SelectField, Sheet } from "@/components/kit";
 import { Avatar, Button, Chip, Input, SearchBar, T } from "@/components/ui";
 import { api, ApiError, apiMessage } from "@/lib/api";
-import { colors } from "@/lib/theme";
+import { colors, statusTone } from "@/lib/theme";
 import { useAction, useLookups } from "@/lib/hooks";
 import type { Followup, LeadDetail } from "@/lib/types";
 
@@ -182,3 +183,84 @@ export function useCreateLead(onDone: (id: number) => void) {
   });
 }
 export { SOURCES };
+
+/** Pick a status for one or more leads (inline card change and bulk "Change status"). */
+export function StatusPickerSheet({ open, onClose, current, onPick, title = "Change status", busy }: {
+  open: boolean; onClose: () => void; current?: number | null; onPick: (statusId: number) => void; title?: string; busy?: boolean;
+}) {
+  const { data: lk } = useLookups();
+  const statuses = (lk?.statuses ?? []).filter((s) => !!Number(s.is_active));
+  return (
+    <Sheet open={open} onClose={onClose} title={title}>
+      <View style={ps.list}>
+        {statuses.map((s) => {
+          const on = s.id === current;
+          return (
+            <Pressable key={s.id} disabled={busy} onPress={() => { void Haptics.selectionAsync(); onPick(s.id); }} style={({ pressed }) => [ps.row, on && ps.rowOn, pressed && { opacity: 0.8 }]}>
+              <StatusDot color={s.color} />
+              <Text style={[ps.name, { flex: 1 }, on && { color: colors.primary }]}>{s.name}</Text>
+              {on ? <Ionicons name="checkmark-circle" size={20} color={colors.primary} /> : null}
+            </Pressable>
+          );
+        })}
+        {!statuses.length ? <T muted size={13} style={{ padding: 16, textAlign: "center" }}>No statuses available.</T> : null}
+      </View>
+    </Sheet>
+  );
+}
+
+function StatusDot({ color }: { color?: string | null }) {
+  const t = statusTone[color || "slate"] ?? statusTone.slate!;
+  return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.fg }} />;
+}
+
+/** Bulk assign: POST /crm/leads/bulk { ids, action: 'assign', userId, reason, grantAccess }. */
+export function BulkAssignSheet({ ids, open, onClose, onDone }: { ids: number[]; open: boolean; onClose: () => void; onDone: () => void }) {
+  const { data: lk } = useLookups();
+  const qc = useQueryClient();
+  const [userId, setUserId] = useState<number | null | undefined>(undefined);
+  const [reason, setReason] = useState("");
+  const [q, setQ] = useState("");
+  const [grant, setGrant] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const needle = q.trim().toLowerCase();
+  const users = lk?.users ?? [];
+  const shown = needle ? users.filter((u) => u.full_name.toLowerCase().includes(needle) || u.email.toLowerCase().includes(needle)) : users;
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await api("/crm/leads/bulk", { method: "POST", body: { ids, action: "assign", userId: userId ?? null, reason: reason.trim() || null, grantAccess: grant } });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      [["leads"], ["pipelines"], ["dashboard"]].forEach((k) => void qc.invalidateQueries({ queryKey: k }));
+      setUserId(undefined); setReason(""); setQ("");
+      onDone();
+    } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      Alert.alert("Couldn't assign", apiMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onClose={onClose} title={`Assign ${ids.length} lead${ids.length === 1 ? "" : "s"}`}>
+      <SearchBar value={q} onChangeText={setQ} placeholder="Search by name or email" />
+      <View style={ps.list}>
+        {!needle ? <MemberRow name="Unassigned" sub="Remove the current owner" selected={userId === null} onPress={() => { void Haptics.selectionAsync(); setUserId(null); }} unassigned /> : null}
+        {shown.map((u) => <MemberRow key={u.id} name={u.full_name} sub={u.email} selected={u.id === userId} onPress={() => { void Haptics.selectionAsync(); setUserId(u.id); }} />)}
+        {!shown.length ? <T muted size={13} style={{ padding: 16, textAlign: "center" }}>No team member matches that search.</T> : null}
+      </View>
+      {userId ? (
+        <>
+          <Pressable onPress={() => { void Haptics.selectionAsync(); setGrant((g) => !g); }} style={ps.grantRow} accessibilityRole="checkbox" accessibilityState={{ checked: grant }}>
+            <Ionicons name={grant ? "checkbox" : "square-outline"} size={22} color={grant ? colors.primary : colors.textFaint} />
+            <Text style={{ flex: 1, color: colors.text, fontWeight: "500", fontSize: 13.5 }}>Give channel access (Client / Meta) if they don&apos;t have it</Text>
+          </Pressable>
+          <Input label="Remark (optional)" value={reason} onChangeText={setReason} multiline placeholder="Shared with the new owner" />
+        </>
+      ) : null}
+      <Button title="Assign" size="lg" onPress={() => void submit()} loading={busy} disabled={userId === undefined} />
+    </Sheet>
+  );
+}

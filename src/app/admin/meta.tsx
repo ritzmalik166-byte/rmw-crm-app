@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { MetaLogo } from "@/components/Meta";
 import { SelectField, Sheet, StackHeader } from "@/components/kit";
 import { Badge, Button, Chip, EmptyState, ErrorView, Loading, T } from "@/components/ui";
@@ -19,11 +20,11 @@ const STATE: Record<MetaStatus["state"], { label: string; bg: string; fg: string
   CONNECTED: { label: "Connected", bg: colors.successSoft, fg: colors.success },
   SETUP_REQUIRED: { label: "Setup required", bg: colors.warningSoft, fg: colors.warning },
   ERROR: { label: "Connection error", bg: colors.dangerSoft, fg: colors.danger },
-  NOT_CONNECTED: { label: "Not connected", bg: "#EEF0F5", fg: "#4A5070" },
-  NOT_CONFIGURED: { label: "Not configured", bg: "#EEF0F5", fg: "#4A5070" },
+  NOT_CONNECTED: { label: "Not connected", bg: "#F1F5F9", fg: "#475569" },
+  NOT_CONFIGURED: { label: "Not configured", bg: "#F1F5F9", fg: "#475569" },
 };
 const EV_TONE: Record<string, [string, string]> = {
-  PROCESSED: [colors.successSoft, colors.success], DUPLICATE: ["#EEF0F5", "#4A5070"], FAILED: [colors.dangerSoft, colors.danger],
+  PROCESSED: [colors.successSoft, colors.success], DUPLICATE: ["#F1F5F9", "#475569"], FAILED: [colors.dangerSoft, colors.danger],
   IGNORED: [colors.warningSoft, colors.warning], RECEIVED: [colors.primarySoft, colors.primary], PROCESSING: [colors.primarySoft, colors.primary],
 };
 const LOG_COLOR = { info: colors.textMuted, warn: colors.warning, error: colors.danger };
@@ -58,9 +59,9 @@ function SyncProgress({ stats }: { stats: SyncStats | null | undefined }) {
   return (
     <View style={st.sync}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <ActivityIndicator size="small" color="#0082FB" />
+        <ActivityIndicator size="small" color={colors.primary} />
         <Text style={{ flex: 1, fontSize: 13.5, fontWeight: "700", color: colors.text }}>{phase}</Text>
-        {pct != null ? <Text style={{ fontSize: 13.5, fontWeight: "800", color: "#0064E0" }}>{pct}%</Text> : null}
+        {pct != null ? <Text style={{ fontSize: 13.5, fontWeight: "700", color: colors.primaryText }}>{pct}%</Text> : null}
       </View>
       <View style={st.bar}><View style={[st.barFill, { width: `${pct ?? 15}%`, opacity: pct == null ? 0.5 : 1 }]} /></View>
       {stats?.phase === "leads" && stats.forms ? <Text style={st.meta} numberOfLines={1}>Form {Math.min((stats.formsDone ?? 0) + 1, stats.forms)} of {stats.forms}{stats.currentForm ? ` · ${stats.currentForm}` : ""}</Text> : null}
@@ -164,7 +165,7 @@ function Deliveries({ canManage }: { canManage: boolean }) {
       {ev.isLoading ? <Loading /> : ev.isError ? <ErrorView message={apiMessage(ev.error)} onRetry={() => void ev.refetch()} /> : !ev.data?.rows.length ? (
         <EmptyState icon="cloud-download-outline" title="No Meta leads received yet" text="Leads appear here as Meta delivers them." />
       ) : ev.data.rows.map((e) => {
-        const [bg, fg] = EV_TONE[e.status] ?? ["#EEF0F5", "#4A5070"];
+        const [bg, fg] = EV_TONE[e.status] ?? ["#F1F5F9", "#475569"];
         return (
           <View key={e.id} style={st.card}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -346,20 +347,20 @@ export default function MetaIntegration() {
 
 const st = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.page },
-  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 4, backgroundColor: "#E9EBF3", borderRadius: 16, padding: 4 },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12 },
+  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 4, backgroundColor: "#F1F5F9", borderRadius: 10, padding: 4 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 8 },
   tabOn: { backgroundColor: "#fff", ...shadow.card },
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 14, gap: 6, ...shadow.card },
-  name: { fontSize: 17, fontWeight: "800", color: colors.text },
-  section: { fontSize: 12, fontWeight: "800", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6, ...shadow.card },
+  name: { fontSize: 17, fontWeight: "700", color: colors.text },
+  section: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
   meta: { fontSize: 13, color: colors.textMuted },
-  warn: { fontSize: 12.5, color: "#8A5A00", backgroundColor: colors.warningSoft, borderRadius: 10, padding: 10, overflow: "hidden" },
+  warn: { fontSize: 12.5, color: colors.warning, backgroundColor: colors.warningSoft, borderRadius: 10, padding: 10, overflow: "hidden" },
   kv: { flexDirection: "row", gap: 12, paddingVertical: 5 },
   kvL: { width: 118, fontSize: 13, color: colors.textMuted },
   kvV: { flex: 1, fontSize: 13, fontWeight: "600", color: colors.text, textAlign: "right" },
-  sync: { gap: 6, backgroundColor: "#EEF6FF", borderRadius: 14, padding: 12 },
-  bar: { height: 8, borderRadius: 4, backgroundColor: "#D6E9FF", overflow: "hidden" },
-  barFill: { height: 8, borderRadius: 4, backgroundColor: "#0082FB" },
-  formsBox: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: "#CBD2E1", borderRadius: 12, padding: 10 },
-  logRow: { flexDirection: "row", gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#F0F1F6" },
+  sync: { gap: 6, backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12 },
+  bar: { height: 8, borderRadius: 4, backgroundColor: "#BFD4FB", overflow: "hidden" },
+  barFill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
+  formsBox: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderStyle: "dashed", borderColor: colors.input, borderRadius: 12, padding: 10 },
+  logRow: { flexDirection: "row", gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
 });

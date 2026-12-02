@@ -3,7 +3,8 @@ import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
 import { timeAgo, titleCase } from "@/lib/format";
 import { parseJson, type MetaForm } from "@/lib/meta";
@@ -80,7 +81,7 @@ export function MetaSourceCard({ lead }: { lead: LeadDetail }) {
       <View style={st.head}>
         <MetaLogo size={38} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>Meta Ads · {platform}</Text>
+          <Text style={{ fontSize: 15, fontWeight: "700", color: colors.text }}>Meta Ads · {platform}</Text>
           <Text style={{ fontSize: 12.5, color: colors.textMuted }}>{meta.isOrganic ? "Organic lead form" : "Lead form from a paid ad"}</Text>
         </View>
       </View>
@@ -117,8 +118,8 @@ export function MetaSourceCard({ lead }: { lead: LeadDetail }) {
 /** One Meta lead form row (Home section, forms sheet). */
 export function MetaFormRow({ form, onPress, active }: { form: MetaForm; onPress: () => void; active?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [st.formRow, active && { backgroundColor: colors.primarySoft }, pressed && { backgroundColor: "#F8F6FE" }]}>
-      <View style={st.formIcon}><Ionicons name="document-text" size={16} color="#0082FB" /></View>
+    <Pressable onPress={onPress} style={({ pressed }) => [st.formRow, active && { backgroundColor: colors.primarySoft }, pressed && { backgroundColor: colors.page }]}>
+      <View style={st.formIcon}><Ionicons name="document-text" size={16} color={colors.primary} /></View>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={{ fontSize: 14.5, fontWeight: "700", color: colors.text }} numberOfLines={1}>{form.name}</Text>
         <Text style={{ fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
@@ -126,7 +127,7 @@ export function MetaFormRow({ form, onPress, active }: { form: MetaForm; onPress
         </Text>
       </View>
       {form.inRange != null ? <Text style={{ fontSize: 12.5, color: colors.textMuted }}>+{form.inRange}</Text> : null}
-      <Text style={{ minWidth: 34, textAlign: "right", fontSize: 16, fontWeight: "800", color: colors.text }}>{form.total}</Text>
+      <Text style={{ minWidth: 34, textAlign: "right", fontSize: 16, fontWeight: "700", color: colors.text }}>{form.total}</Text>
       {active ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
     </Pressable>
   );
@@ -135,15 +136,15 @@ export function MetaFormRow({ form, onPress, active }: { form: MetaForm; onPress
 const st = StyleSheet.create({
   logo: { backgroundColor: "#fff", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border },
   badge: { position: "absolute", right: -4, bottom: -4, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
-  panel: { backgroundColor: "#fff", borderRadius: 22, ...shadow.card, gap: 10, paddingBottom: 6, overflow: "hidden" },
-  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: "#EEF6FF" },
+  panel: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, ...shadow.card, gap: 10, paddingBottom: 6, overflow: "hidden" },
+  head: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, backgroundColor: colors.primarySoft },
   label: { fontSize: 12, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.4, marginBottom: 2 },
-  row: { flexDirection: "row", gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#F3F1FA" },
+  row: { flexDirection: "row", gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border },
   rowLabel: { width: 110, fontSize: 13.5, color: colors.textMuted },
   rowValue: { flex: 1, fontSize: 14, color: colors.text, fontWeight: "600" },
-  tech: { flexDirection: "row", alignItems: "center", marginHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: "#F3F1FA" },
+  tech: { flexDirection: "row", alignItems: "center", marginHorizontal: 16, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border },
   idRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 7 },
   idValue: { flex: 1, fontSize: 12.5, color: colors.text, fontFamily: "monospace" },
   formRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 11 },
-  formIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#EAF4FF", alignItems: "center", justifyContent: "center" },
+  formIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
 });

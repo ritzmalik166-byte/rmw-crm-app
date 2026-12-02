@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { MetaLogo } from "@/components/Meta";
 import { fmtDuration, syncEstimate, type MetaStatus, type SyncStats } from "@/lib/meta";
 import { Sheet, StackHeader } from "@/components/kit";
@@ -84,8 +85,8 @@ const META_STATE: Record<MetaStatus["state"], { label: string; bg: string; fg: s
   CONNECTED: { label: "Connected", bg: colors.successSoft, fg: colors.success },
   SETUP_REQUIRED: { label: "Setup required", bg: colors.warningSoft, fg: colors.warning },
   ERROR: { label: "Connection error", bg: colors.dangerSoft, fg: colors.danger },
-  NOT_CONNECTED: { label: "Not connected", bg: "#EEF0F5", fg: "#4A5070" },
-  NOT_CONFIGURED: { label: "Not configured", bg: "#EEF0F5", fg: "#4A5070" },
+  NOT_CONNECTED: { label: "Not connected", bg: "#F1F5F9", fg: "#475569" },
+  NOT_CONFIGURED: { label: "Not configured", bg: "#F1F5F9", fg: "#475569" },
 };
 
 const Check = ({ label, ok }: { label: string; ok: boolean | null | undefined }) => (
@@ -102,14 +103,14 @@ function SyncProgress({ stats }: { stats: SyncStats | null | undefined }) {
   const { pct, elapsed, left } = syncEstimate(stats, now);
   const phase = stats?.phase === "forms" ? "Reading lead forms…" : stats?.phase === "spend" ? "Updating campaign spend…" : "Importing leads";
   return (
-    <View style={{ gap: 6, backgroundColor: "#EEF6FF", borderRadius: 14, padding: 12 }}>
+    <View style={{ gap: 6, backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <ActivityIndicator size="small" color="#0082FB" />
+        <ActivityIndicator size="small" color={colors.primary} />
         <Text style={{ flex: 1, fontSize: 13.5, fontWeight: "700", color: colors.text }}>{phase}</Text>
-        {pct != null ? <Text style={{ fontSize: 13.5, fontWeight: "800", color: "#0064E0" }}>{pct}%</Text> : null}
+        {pct != null ? <Text style={{ fontSize: 13.5, fontWeight: "700", color: colors.primaryText }}>{pct}%</Text> : null}
       </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: "#D6E9FF", overflow: "hidden" }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: "#0082FB", width: `${pct ?? 15}%`, opacity: pct == null ? 0.5 : 1 }} />
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: "#BFD4FB", overflow: "hidden" }}>
+        <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.primary, width: `${pct ?? 15}%`, opacity: pct == null ? 0.5 : 1 }} />
       </View>
       {stats?.phase === "leads" && stats.forms ? <Text style={st.meta} numberOfLines={1}>Form {Math.min((stats.formsDone ?? 0) + 1, stats.forms)} of {stats.forms}{stats.currentForm ? ` · ${stats.currentForm}` : ""}</Text> : null}
       {stats?.inProgress ? <Text style={st.meta}>Imported {stats.imported} · Already in CRM {stats.duplicatesSkipped}{stats.errors ? ` · Errors ${stats.errors}` : ""}</Text> : null}
@@ -214,7 +215,7 @@ export default function Integrations() {
             <Pressable onPress={() => setOpen(h)} style={st.card}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={st.name}>{h.name}</Text>
-                <Badge label={h.is_active ? "Live" : "Paused"} bg={h.is_active ? colors.successSoft : "#EEF0F5"} fg={h.is_active ? colors.success : "#4A5070"} dot />
+                <Badge label={h.is_active ? "Live" : "Paused"} bg={h.is_active ? colors.successSoft : "#F1F5F9"} fg={h.is_active ? colors.success : "#475569"} dot />
                 {h.failed_events ? <Badge label={`${h.failed_events} failed`} bg={colors.dangerSoft} fg={colors.danger} /> : null}
               </View>
               <Text style={st.meta}>{h.code} · {h.events_24h} events in 24h · {h.pending_events} pending</Text>
@@ -250,12 +251,12 @@ export default function Integrations() {
 }
 
 const st = StyleSheet.create({
-  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, backgroundColor: "#E9EBF3", borderRadius: 16, padding: 4 },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12 },
+  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 8, backgroundColor: "#F1F5F9", borderRadius: 10, padding: 4 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 8 },
   tabOn: { backgroundColor: "#fff", ...shadow.card },
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 14, gap: 6, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 6, ...shadow.card },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
   meta: { fontSize: 13, color: colors.textMuted },
-  panel: { backgroundColor: "#fff", borderRadius: 16, padding: 14 },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 16, padding: 14 },
+  panel: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14 },
 });

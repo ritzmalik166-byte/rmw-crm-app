@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { StackHeader } from "@/components/kit";
 import { Card, ErrorView, Loading, Screen } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -56,7 +57,7 @@ export default function SystemHealth() {
 
 const st = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#fff", borderRadius: 20, padding: 16, ...shadow.card },
-  value: { fontSize: 24, fontWeight: "800", color: colors.text },
+  tile: { flexBasis: "47%", flexGrow: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, ...shadow.card },
+  value: { fontSize: 24, fontWeight: "700", color: colors.text },
   label: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
 });

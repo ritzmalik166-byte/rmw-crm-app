@@ -1,3 +1,11 @@
+import {
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold,
+  PlusJakartaSans_800ExtraBold,
+  useFonts,
+} from "@expo-google-fonts/plus-jakarta-sans";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -17,7 +25,16 @@ SplashScreen.setOptions({ duration: 250, fade: true });
 void SystemUI.setBackgroundColorAsync(colors.navyDeep);
 
 function RootStack() {
-  const { me, loading } = useAuth();
+  const { me, loading: authLoading } = useAuth();
+  const [fontsLoaded, fontError] = useFonts({
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
+  });
+  // A font failure falls back to the system font rather than blocking the app.
+  const loading = authLoading || (!fontsLoaded && !fontError);
   const [splash, setSplash] = useState(true);
   const finish = useCallback(() => setSplash(false), []);
 
@@ -29,6 +46,7 @@ function RootStack() {
           <Stack.Protected guard={!!me}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="lead/[id]" />
+            <Stack.Screen name="client-leads" />
             <Stack.Screen name="lead/new" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
             <Stack.Screen name="account/profile" />
             <Stack.Screen name="account/password" />

@@ -18,6 +18,8 @@ const PRESETS: { key: Exclude<Range["preset"], "custom">; label: string; get: ()
 ];
 
 export const todayRange = (): Range => ({ preset: "today", ...PRESETS[0]!.get() });
+/** Default range for the Leads list, like the web CRM. */
+export const monthRange = (): Range => ({ preset: "month", ...PRESETS[4]!.get() });
 
 export function rangeLabel(r: Range) {
   if (r.preset !== "custom") return PRESETS.find((p) => p.key === r.preset)!.label;

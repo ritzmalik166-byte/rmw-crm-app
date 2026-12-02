@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Fab, Sheet, StackHeader } from "@/components/kit";
 import { Badge, Button, ErrorView, Input, Loading, Screen, StatusBadge, T } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -17,7 +18,7 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
         <T bold size={14}>{label}</T>
         {hint ? <T muted size={12}>{hint}</T> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: "#D5D8E6" }} thumbColor="#fff" />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.input }} thumbColor="#fff" />
     </View>
   );
 }
@@ -81,7 +82,7 @@ export default function Statuses() {
                   <StatusBadge name={s.name} color={s.color} />
                   {s.is_default ? <Badge label="Default" bg={colors.primarySoft} fg={colors.primary} /> : null}
                   {s.is_conversion ? <Badge label="Converted" bg={colors.successSoft} fg={colors.success} /> : null}
-                  {s.is_closed ? <Badge label="Closed" bg="#EEF0F5" fg="#4A5070" /> : null}
+                  {s.is_closed ? <Badge label="Closed" bg="#F1F5F9" fg="#475569" /> : null}
                   {!s.is_active ? <Badge label="Inactive" bg={colors.dangerSoft} fg={colors.danger} /> : null}
                 </View>
                 <Text style={{ fontSize: 12, color: colors.textFaint }}>{s.code}</Text>
@@ -97,8 +98,8 @@ export default function Statuses() {
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fff", borderRadius: 20, padding: 14, ...shadow.card },
-  order: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, color: colors.primary, textAlign: "center", lineHeight: 28, fontWeight: "800" },
-  swatch: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", borderWidth: 2 },
-  toggle: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 16, padding: 14 },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, ...shadow.card },
+  order: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primarySoft, color: colors.primary, textAlign: "center", lineHeight: 28, fontWeight: "700" },
+  swatch: { width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center", borderWidth: 2 },
+  toggle: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14 },
 });

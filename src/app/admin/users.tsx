@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { router, type Href } from "expo-router";
 import { Fab, StackHeader } from "@/components/kit";
 import { Avatar, Badge, Chip, EmptyState, ErrorView, Loading, SearchBar } from "@/components/ui";
@@ -17,7 +18,7 @@ type User = {
 
 const STATUS_TONE: Record<string, { bg: string; fg: string }> = {
   ACTIVE: { bg: colors.successSoft, fg: colors.success },
-  DISABLED: { bg: "#EEF0F5", fg: "#4A5070" },
+  DISABLED: { bg: "#F1F5F9", fg: "#475569" },
   SUSPENDED: { bg: colors.warningSoft, fg: colors.warning },
   BLOCKED: { bg: colors.dangerSoft, fg: colors.danger },
   PENDING_APPROVAL: { bg: colors.warningSoft, fg: colors.warning },
@@ -79,7 +80,7 @@ export default function TeamMembers() {
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 20, padding: 14, ...shadow.card },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, ...shadow.card },
   name: { fontSize: 15.5, fontWeight: "700", color: colors.text, flexShrink: 1 },
   meta: { fontSize: 13, color: colors.textMuted },
 });

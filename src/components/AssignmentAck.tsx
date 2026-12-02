@@ -3,11 +3,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { AppState, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Button } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
 import { onAssignmentPush, type AssignmentPush } from "@/lib/push";
-import { colors, shadow } from "@/lib/theme";
+import { colors, radius, shadow } from "@/lib/theme";
 
 type Pending = { id: number; lead_id: number; name: string | null; external_lead_id: string; remark: string | null; assigned_by_name: string | null; reminded_at: string | null; created_at: string };
 type Item = { leadId: number; name: string | null; externalLeadId: string | null; remark: string | null; by: string | null; transfer: boolean };
@@ -106,11 +107,11 @@ export function AssignmentAck() {
 }
 
 const st = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: "rgba(22,14,51,0.55)", alignItems: "center", justifyContent: "center", padding: 24 },
-  card: { width: "100%", maxWidth: 420, backgroundColor: "#fff", borderRadius: 26, padding: 22, alignItems: "center", gap: 12, ...shadow.float },
+  backdrop: { flex: 1, backgroundColor: "rgba(15,23,42,0.5)", alignItems: "center", justifyContent: "center", padding: 24 },
+  card: { width: "100%", maxWidth: 420, backgroundColor: "#fff", borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, padding: 22, alignItems: "center", gap: 12, ...shadow.float },
   icon: { width: 56, height: 56, borderRadius: 18, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 19, fontWeight: "800", color: colors.text, textAlign: "center", letterSpacing: -0.3 },
+  title: { fontSize: 18, fontWeight: "700", color: colors.text, textAlign: "center", letterSpacing: -0.3 },
   text: { fontSize: 14.5, color: colors.textMuted, textAlign: "center", lineHeight: 21 },
-  remark: { alignSelf: "stretch", backgroundColor: colors.goldSoft, borderRadius: 14, padding: 12, gap: 4 },
-  remarkLabel: { fontSize: 10.5, fontWeight: "800", color: "#B7791F", letterSpacing: 0.6 },
+  remark: { alignSelf: "stretch", backgroundColor: colors.goldSoft, borderRadius: radius.lg, borderWidth: 1, borderColor: `${colors.warning}33`, padding: 12, gap: 4 },
+  remarkLabel: { fontSize: 10.5, fontWeight: "800", color: colors.warning, letterSpacing: 0.6 },
 });

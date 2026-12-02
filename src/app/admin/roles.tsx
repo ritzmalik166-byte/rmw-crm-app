@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Fab, Sheet, StackHeader } from "@/components/kit";
 import { Badge, Button, ErrorView, Input, Loading, Screen, T } from "@/components/ui";
 import { rolePerms, useRoles, type Permission, type Role } from "@/lib/admin";
@@ -27,7 +28,7 @@ function PermissionEditor({ perms, value, onChange, readOnly }: { perms: Permiss
                 <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>{p.description || p.code}</Text>
                 <Text style={{ fontSize: 11.5, color: colors.textFaint }}>{p.code}</Text>
               </View>
-              <Switch disabled={readOnly} value={value.includes(p.code)} onValueChange={(on) => onChange(on ? [...value, p.code] : value.filter((c) => c !== p.code))} trackColor={{ true: colors.primary, false: "#D5D8E6" }} thumbColor="#fff" />
+              <Switch disabled={readOnly} value={value.includes(p.code)} onValueChange={(on) => onChange(on ? [...value, p.code] : value.filter((c) => c !== p.code))} trackColor={{ true: colors.primary, false: colors.input }} thumbColor="#fff" />
             </View>
           ))}
         </View>
@@ -98,8 +99,8 @@ export default function Roles() {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 16, ...shadow.card },
-  group: { backgroundColor: "#fff", borderRadius: 18, padding: 12, gap: 4, ...shadow.card },
-  groupTitle: { fontSize: 13, fontWeight: "800", color: colors.primary, marginBottom: 4, letterSpacing: 0.3 },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, ...shadow.card },
+  group: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 4, ...shadow.card },
+  groupTitle: { fontSize: 13, fontWeight: "700", color: colors.primary, marginBottom: 4, letterSpacing: 0.3 },
   permRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
 });

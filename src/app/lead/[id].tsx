@@ -1,101 +1,57 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
-import { useState, type ReactNode } from "react";
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "@/components/Typography";
+import { AiCallsPanel } from "@/components/AiCalls";
 import { AssignSheet, EditLeadSheet, FollowupSheet } from "@/components/LeadSheets";
-import { Avatar, Badge, Button, Chip, ErrorView, Input, Loading, Section, StatusBadge, WebsiteBadge, type IconName } from "@/components/ui";
-import { confirm } from "@/lib/hooks";
+import { MetaSourceCard } from "@/components/Meta";
+import { Avatar, Badge, Button, EmptyState, ErrorView, Input, Loading, StatusBadge, WebsiteBadge, type IconName } from "@/components/ui";
+import {
+  AssignmentBanner, AssignmentCard, CopyButton, copyText, FollowupForm, KvLabel, Panel, PriorityBadge, SourceCard, StatTile, StatusStepper, Timeline, tap,
+  type Assignment, type Priority,
+} from "@/components/lead/parts";
+import { parseJson } from "@/components/lead/attribution";
 import { api, apiMessage } from "@/lib/api";
 import { formatDateTime, timeAgo, titleCase, whatsappUrl } from "@/lib/format";
-import { colors, shadow } from "@/lib/theme";
-import type { Followup, LeadDetail, Lookups } from "@/lib/types";
-import { useAuth } from "@/providers/AuthProvider";
-import { MetaSourceCard } from "@/components/Meta";
+import { confirm, useLookups } from "@/lib/hooks";
 import { LEAD_SOURCE_TYPES } from "@/lib/meta";
-import { AiCallsPanel } from "@/components/AiCalls";
+import { colors, radius, shadow } from "@/lib/theme";
+import type { Followup, LeadDetail } from "@/lib/types";
+import { useAuth } from "@/providers/AuthProvider";
 
-const ACTIVITY: Record<string, { label: string; icon: IconName; tone: string }> = {
-  LEAD_CREATED: { label: "Lead created", icon: "sparkles", tone: colors.blue },
-  LEAD_SYNCED: { label: "Updated from website", icon: "refresh", tone: "#0284C7" },
-  LEAD_ASSIGNED: { label: "Lead assigned", icon: "person-add", tone: colors.violet },
-  LEAD_REASSIGNED: { label: "Lead reassigned", icon: "people", tone: colors.violet },
-  STATUS_CHANGED: { label: "Stage changed", icon: "swap-horizontal", tone: colors.warning },
-  LEAD_UPDATED: { label: "Details updated", icon: "create", tone: colors.textMuted },
-  NOTE_ADDED: { label: "Note added", icon: "chatbubble-ellipses", tone: colors.textMuted },
-  FOLLOWUP_CREATED: { label: "Follow-up scheduled", icon: "calendar", tone: colors.violet },
-  FOLLOWUP_COMPLETED: { label: "Follow-up completed", icon: "checkmark-circle", tone: colors.success },
-  CONVERTED: { label: "Converted", icon: "trophy", tone: colors.success },
-  LEAD_MERGED: { label: "Merged", icon: "git-merge", tone: "#F76B15" },
-  META_LEAD_RECEIVED: { label: "Lead received from Meta Ads", icon: "infinite", tone: "#0082FB" },
-  AI_CALL_REQUESTED: { label: "AI call requested", icon: "hardware-chip", tone: colors.primary },
-  AI_CALL_STARTED: { label: "AI call started", icon: "call", tone: colors.blue },
-  AI_CALL_COMPLETED: { label: "AI call completed", icon: "hardware-chip", tone: colors.success },
-  AI_CALL_UNANSWERED: { label: "AI call not answered", icon: "call-outline", tone: colors.warning },
-  AI_CALL_RESULT: { label: "AI call result", icon: "hardware-chip", tone: colors.primary },
-  AI_CALL_FAILED: { label: "AI call not connected", icon: "call-outline", tone: colors.warning },
-  AI_CALL_CANCELLED: { label: "AI call cancelled", icon: "ban", tone: colors.textMuted },
-  AI_CALL_SKIPPED: { label: "AI call skipped", icon: "ban", tone: colors.textMuted },
-};
+/** Fields the API sends that the shared LeadDetail type doesn't declare yet. */
+type Lead = LeadDetail & { assignments?: Assignment[]; department_name?: string | null; merged_into_lead_id?: number | null };
+type DupRow = NonNullable<LeadDetail["duplicates"]>[number] & { match_reasons?: unknown };
+type Tab = "overview" | "activity" | "notes" | "followups" | "ai";
 
-const describe = (type: string, raw: unknown) => {
-  let m: Record<string, unknown> = {};
-  try { m = (typeof raw === "string" ? JSON.parse(raw) : raw) || {}; } catch { /* ignore */ }
-  if (type === "STATUS_CHANGED" || type === "CONVERTED") return `${titleCase(m.from as string)} → ${titleCase(m.to as string)}`;
-  if (type === "LEAD_UPDATED") return (m.fields as string[] | undefined)?.join(", ");
-  if (type === "FOLLOWUP_CREATED" && m.dueAt) return `Due ${formatDateTime(m.dueAt as string)}`;
-  if (type === "META_LEAD_RECEIVED") return [m.campaign && `Campaign: ${m.campaign}`, m.form && `Form: ${m.form}`].filter(Boolean).join(" · ") || null;
-  if (type === "LEAD_SYNCED" && m.via === "meta") return "Re-delivered by Meta";
-  if (type === "AI_CALL_COMPLETED") return [m.outcome && titleCase(m.outcome as string), m.summary as string].filter(Boolean).join(" · ") || null;
-  if (type === "AI_CALL_REQUESTED" && m.scheduledAt) return `For ${formatDateTime(m.scheduledAt as string)}`;
-  return (m.reason as string) || null;
-};
-
-const SLOTS: [string, () => Date][] = [
-  ["In 1 hour", () => new Date(Date.now() + 3600e3)],
-  ["Tomorrow 10am", () => { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0); return d; }],
-  ["In 3 days", () => { const d = new Date(); d.setDate(d.getDate() + 3); d.setHours(10, 0, 0, 0); return d; }],
-  ["Next week", () => { const d = new Date(); d.setDate(d.getDate() + 7); d.setHours(10, 0, 0, 0); return d; }],
-];
-
-function Action({ icon, label, onPress, tone }: { icon: IconName; label: string; onPress: () => void; tone: string }) {
-  return (
-    <Pressable accessibilityLabel={label} onPress={() => { void Haptics.selectionAsync(); onPress(); }} style={({ pressed }) => [st.action, { backgroundColor: tone }, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={icon} size={20} color="#fff" />
-    </Pressable>
-  );
+function ageOf(v: string) {
+  const d = Math.floor((Date.now() - new Date(v).getTime()) / 86400e3);
+  return d <= 0 ? "Today" : d === 1 ? "1 day" : `${d} days`;
 }
 
-function MiniAction({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function ContactRow({ icon, value, onPress, copyLabel, extra }: { icon: IconName; value: string; onPress?: () => void; copyLabel?: string; extra?: ReactNode }) {
   return (
-    <Pressable onPress={() => { void Haptics.selectionAsync(); onPress(); }} style={({ pressed }) => [st.mini, pressed && { opacity: 0.7 }]}>
-      <Ionicons name={icon} size={15} color={colors.primary} />
-      <Text style={{ color: colors.primary, fontWeight: "700", fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function KV({ icon, label, children }: { icon: IconName; label: string; children: ReactNode }) {
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <Ionicons name={icon} size={18} color={colors.textMuted} />
-      <Text style={{ flex: 1, fontSize: 14, color: colors.textMuted }}>{label}</Text>
-      {children}
+    <View style={st.contact}>
+      <Pressable onPress={onPress} disabled={!onPress} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={st.contactIcon}><Ionicons name={icon} size={16} color={colors.textMuted} /></View>
+        <Text style={{ flex: 1, fontSize: 14, color: onPress ? colors.primary : colors.text }} selectable>{value}</Text>
+      </Pressable>
+      {extra}
+      {copyLabel ? <CopyButton value={value} label={copyLabel} /> : null}
     </View>
   );
 }
 
-function InfoRow({ icon, label, value, onPress }: { icon: IconName; label: string; value: string; onPress?: () => void }) {
+function BarBtn({ icon, label, onPress, primary, tone, disabled }: { icon: IconName; label: string; onPress: () => void; primary?: boolean; tone?: string; disabled?: boolean }) {
+  const fg = disabled ? colors.textFaint : primary ? "#fff" : tone ?? colors.text;
   return (
-    <Pressable onPress={onPress} disabled={!onPress} style={st.info}>
-      <View style={st.infoIcon}><Ionicons name={icon} size={17} color={colors.primary} /></View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 12, color: colors.textMuted }}>{label}</Text>
-        <Text style={{ fontSize: 15, color: onPress ? colors.primary : colors.text, fontWeight: "600", marginTop: 1 }}>{value}</Text>
-      </View>
+    <Pressable accessibilityLabel={label} disabled={disabled} onPress={() => { tap(); onPress(); }} style={({ pressed }) => [st.barBtn, primary && !disabled && { backgroundColor: colors.primary }, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={icon} size={20} color={fg} />
+      <Text style={{ fontSize: 11, fontWeight: "600", color: fg }}>{label}</Text>
     </Pressable>
   );
 }
@@ -104,30 +60,29 @@ export default function LeadScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const qc = useQueryClient();
-  const { can } = useAuth();
+  const { can, me } = useAuth();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const tabsY = useRef(0);
   const [note, setNote] = useState("");
-  const [slot, setSlot] = useState<number | null>(null);
-  const [fuNote, setFuNote] = useState("");
-  const [tab, setTab] = useState<"activity" | "notes" | "ai">("activity");
+  const [tab, setTab] = useState<Tab>("overview");
   const [sheet, setSheet] = useState<null | "edit" | "assign" | "followup">(null);
   const [editingFu, setEditingFu] = useState<Followup | null>(null);
 
-  const q = useQuery({ queryKey: ["lead", id], queryFn: () => api<LeadDetail>(`/crm/leads/${id}`) });
-  const lk = useQuery({ queryKey: ["lookups"], queryFn: () => api<Lookups>("/crm/lookups"), staleTime: 10 * 60_000 });
+  const q = useQuery({ queryKey: ["lead", id], queryFn: () => api<Lead>(`/crm/leads/${id}`) });
+  const lk = useLookups();
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["lead", id] }); void qc.invalidateQueries({ queryKey: ["leads"] }); void qc.invalidateQueries({ queryKey: ["dashboard"] }); };
-  const onError = (e: unknown) => Alert.alert("Something went wrong", apiMessage(e));
+  const onError = (e: unknown) => { void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error); Alert.alert("Something went wrong", apiMessage(e)); };
   const ok = () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
   const status = useMutation({ mutationFn: (statusId: number) => api(`/crm/leads/${id}`, { method: "PATCH", body: { statusId } }), onSuccess: () => { ok(); refresh(); }, onError });
   const addNote = useMutation({ mutationFn: () => api(`/crm/leads/${id}/notes`, { method: "POST", body: { body: note.trim() } }), onSuccess: () => { ok(); setNote(""); refresh(); }, onError });
   const addFollowup = useMutation({
-    mutationFn: () => api(`/crm/leads/${id}/followups`, { method: "POST", body: { dueAt: SLOTS[slot!]![1]().toISOString(), priority: "MEDIUM", notes: fuNote.trim() || null } }),
-    onSuccess: () => { ok(); setSlot(null); setFuNote(""); refresh(); void qc.invalidateQueries({ queryKey: ["followups"] }); },
+    mutationFn: (b: { dueAt: string; priority: Priority; notes: string | null }) => api(`/crm/leads/${id}/followups`, { method: "POST", body: b }),
+    onSuccess: () => { ok(); refresh(); void qc.invalidateQueries({ queryKey: ["followups"] }); },
     onError,
   });
-
   const fuAction = useMutation({
-    mutationFn: ({ fid, status }: { fid: number; status: "COMPLETED" | "CANCELLED" }) => api(`/crm/followups/${fid}`, { method: "PATCH", body: { status } }),
+    mutationFn: ({ fid, status: s }: { fid: number; status: "COMPLETED" | "CANCELLED" }) => api(`/crm/followups/${fid}`, { method: "PATCH", body: { status: s } }),
     onSuccess: () => { ok(); refresh(); void qc.invalidateQueries({ queryKey: ["followups"] }); },
     onError,
   });
@@ -141,19 +96,33 @@ export default function LeadScreen() {
     onSuccess: () => { ok(); refresh(); },
     onError,
   });
+  const ack = useMutation({
+    mutationFn: () => api(`/crm/leads/${id}/acknowledge`, { method: "POST" }),
+    onSuccess: () => { ok(); refresh(); void qc.invalidateQueries({ queryKey: ["assignments", "pending"] }); },
+    onError,
+  });
 
   if (q.isLoading) return <View style={{ flex: 1, backgroundColor: colors.page }}><Loading /></View>;
   if (q.isError || !q.data) return <View style={{ flex: 1, backgroundColor: colors.page, paddingTop: insets.top + 60 }}><ErrorView message={apiMessage(q.error)} onRetry={() => void q.refetch()} /></View>;
+
   const lead = q.data;
   const wa = whatsappUrl(lead.phone);
-  const statuses = (lk.data?.statuses ?? []).filter((x) => x.is_active || x.id === lead.status_id).sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const statuses = (lk.data?.statuses ?? []).filter((x) => x.is_active || x.id === lead.status_id);
   const openFu = lead.followups.filter((f) => f.status === "UPCOMING" || f.status === "OVERDUE");
   const canAssign = lead.assigned_user_id ? can("lead.reassign") : can("lead.assign");
-  const openDups = (lead.duplicates ?? []).filter((d) => d.status === "OPEN");
+  const openDups = ((lead.duplicates ?? []) as DupRow[]).filter((d) => d.status === "OPEN");
+  const receivedAt = lead.external_created_at || lead.created_at;
+  const overdue = !!lead.next_followup_at && new Date(lead.next_followup_at) < new Date();
+  const isMeta = lead.source_type === LEAD_SOURCE_TYPES.META;
+  const sourceText = isMeta ? `Meta Ads${lead.campaign_name ? ` · ${lead.campaign_name}` : ""}` : [lead.source, lead.medium !== "none" ? lead.medium : null].filter(Boolean).join(" / ");
+  const calls = lead.activities.filter((a) => a.type === "AI_CALL_STARTED" || a.type === "AI_CALL_COMPLETED").length;
+
+  const openTab = (t: Tab) => { setTab(t); requestAnimationFrame(() => scroll.current?.scrollTo({ y: Math.max(0, tabsY.current - 8), animated: true })); };
+  const newFollowup = () => openTab("followups");
   const menu = () => Alert.alert(lead.name || "Lead", undefined, [
     ...(can("lead.edit") ? [{ text: "Edit details", onPress: () => setSheet("edit") }] : []),
     ...(canAssign ? [{ text: lead.assigned_user_id ? "Transfer lead" : "Assign lead", onPress: () => setSheet("assign") }] : []),
-    { text: "New follow-up", onPress: () => { setEditingFu(null); setSheet("followup"); } },
+    { text: "Copy lead ID", onPress: () => copyText(lead.external_lead_id) },
     ...(can("lead.delete") ? [{ text: "Delete lead", style: "destructive" as const, onPress: () => confirm("Delete this lead?", "This can't be undone.", "Delete", () => remove.mutate()) }] : []),
     { text: "Cancel", style: "cancel" as const },
   ]);
@@ -163,215 +132,244 @@ export default function LeadScreen() {
     { text: "Cancel follow-up", style: "destructive", onPress: () => fuAction.mutate({ fid: f.id, status: "CANCELLED" }) },
     { text: "Close", style: "cancel" },
   ]);
-  const isMeta = lead.source_type === LEAD_SOURCE_TYPES.META;
-  const source = isMeta ? "" : [lead.source, lead.medium !== "none" ? lead.medium : null].filter(Boolean).join(" / ");
+
+  const tabs: { key: Tab; label: string; n?: number; alert?: boolean }[] = [
+    { key: "overview", label: "Overview" },
+    { key: "activity", label: "Activity", n: lead.activities.length },
+    { key: "notes", label: "Notes", n: lead.notes.length },
+    { key: "followups", label: "Follow-ups", n: openFu.length, alert: overdue },
+    ...(can("aicall.view") ? [{ key: "ai" as Tab, label: "AI calls" }] : []),
+  ];
+
+  const noteComposer = (
+    <View style={{ gap: 8 }}>
+      <Input value={note} onChangeText={setNote} placeholder="Log a call, add a note…" multiline maxLength={5000} />
+      <Button title="Add note" icon="send" size="sm" onPress={() => addNote.mutate()} loading={addNote.isPending} disabled={!note.trim()} />
+    </View>
+  );
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors.page }}
-      contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.primary} progressViewOffset={insets.top} />}
-    >
-      <View style={[st.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={st.back} accessibilityLabel="Back"><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
-        <Text style={st.topTitle}>Lead Details</Text>
-        {can("lead.edit") ? <Pressable onPress={() => setSheet("edit")} hitSlop={10} style={st.back} accessibilityLabel="Edit lead"><Ionicons name="create-outline" size={20} color={colors.text} /></Pressable> : null}
-        <Pressable onPress={menu} hitSlop={10} style={st.back} accessibilityLabel="Lead actions"><Ionicons name="ellipsis-vertical" size={19} color={colors.text} /></Pressable>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.page }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      {/* Header */}
+      <View style={[st.top, { paddingTop: insets.top + 6 }]}>
+        <Pressable onPress={() => router.back()} hitSlop={10} style={st.round} accessibilityLabel="Back"><Ionicons name="chevron-back" size={21} color={colors.text} /></Pressable>
+        <Pressable onPress={() => copyText(lead.external_lead_id)} style={st.idPill} accessibilityLabel="Copy lead ID">
+          <Text style={st.idText} numberOfLines={1}>{lead.external_lead_id}</Text>
+          <Ionicons name="copy-outline" size={13} color={colors.textMuted} />
+        </Pressable>
+        <View style={{ flex: 1 }} />
+        {can("lead.edit") ? <Pressable onPress={() => setSheet("edit")} hitSlop={10} style={st.round} accessibilityLabel="Edit lead"><Ionicons name="create-outline" size={19} color={colors.text} /></Pressable> : null}
+        <Pressable onPress={menu} hitSlop={10} style={st.round} accessibilityLabel="Lead actions"><Ionicons name="ellipsis-horizontal" size={19} color={colors.text} /></Pressable>
       </View>
 
-      <View style={[st.panel, st.profile]}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <Avatar name={lead.name} size={62} />
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={st.name} numberOfLines={2}>{lead.name || "Unnamed lead"}</Text>
-            {lead.phone ? (
-              <Pressable onPress={() => { void Clipboard.setStringAsync(lead.phone!); ok(); }} style={{ flexDirection: "row", alignItems: "center", gap: 6 }} accessibilityLabel="Copy phone number">
-                <Text style={{ fontSize: 14.5, color: colors.text, fontWeight: "500" }}>{lead.phone}</Text>
-                <Ionicons name="copy-outline" size={14} color={colors.textMuted} />
-              </Pressable>
-            ) : null}
-            <Text style={{ fontSize: 12, color: colors.textFaint }}>{lead.external_lead_id} · {timeAgo(lead.external_created_at || lead.created_at)}</Text>
-          </View>
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            {lead.phone ? <Action icon="call" label="Call" tone={colors.success} onPress={() => void Linking.openURL(`tel:${lead.phone}`)} /> : null}
-            {wa ? <Action icon="logo-whatsapp" label="WhatsApp" tone={colors.whatsapp} onPress={() => void Linking.openURL(wa)} /> : null}
-          </View>
-        </View>
-        <View style={{ height: 1, backgroundColor: "#F1EEF9" }} />
-        <KV icon="pulse-outline" label="Status"><StatusBadge name={lead.status_name} color={lead.status_color} /></KV>
-        <KV icon="globe-outline" label="Website"><WebsiteBadge code={lead.website_code} /></KV>
-        {lead.form_type ? <KV icon="document-text-outline" label="Form"><Text style={st.kvValue}>{lead.form_type}</Text></KV> : null}
-        <View style={{ flexDirection: "row", gap: 8, marginTop: 2 }}>
-          {lead.phone ? <MiniAction icon="chatbubble-outline" label="SMS" onPress={() => void Linking.openURL(`sms:${lead.phone}`)} /> : null}
-          {lead.email ? <MiniAction icon="mail-outline" label="Email" onPress={() => void Linking.openURL(`mailto:${lead.email}`)} /> : null}
-          <MiniAction icon="calendar-outline" label="Follow-up" onPress={() => { setEditingFu(null); setSheet("followup"); }} />
-        </View>
-      </View>
-
-      <View style={{ paddingHorizontal: 16, marginTop: 18, gap: 22 }}>
-        {can("lead.edit") && statuses.length ? (
-          <View style={[st.panel, { paddingVertical: 14 }]}>
-            <Text style={[st.panelLabel, { paddingHorizontal: 16 }]}>Stage</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-              {statuses.map((x) => (
-                <Chip key={x.id} label={x.name} icon={x.id === lead.status_id ? "checkmark" : undefined} active={x.id === lead.status_id} onPress={() => x.id !== lead.status_id && !status.isPending && status.mutate(x.id)} />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-
-        {openDups.length ? (
-          <Section title={`Possible duplicates · ${openDups.length}`}>
-            <View style={[st.panel, { padding: 14, gap: 12, backgroundColor: colors.warningSoft }]}>
-              {openDups.map((d) => (
-                <View key={d.id} style={{ gap: 8 }}>
-                  <Pressable onPress={() => router.push(`/lead/${d.candidate_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Ionicons name="copy" size={16} color={colors.warning} />
-                    <Text style={{ flex: 1, fontWeight: "700", color: colors.text }}>{d.name || "Unnamed"} · {d.external_lead_id}</Text>
-                    <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-                  </Pressable>
-                  {can("lead.merge") ? (
-                    <View style={{ flexDirection: "row", gap: 8 }}>
-                      <Button title="Keep separate" size="sm" variant="outline" style={{ flex: 1 }} onPress={() => resolveDup.mutate({ dupId: d.id, action: "KEEP_SEPARATE" })} />
-                      <Button title="Merge here" size="sm" icon="git-merge" style={{ flex: 1 }} onPress={() => confirm("Merge into this lead?", "The other lead is marked as merged; both records are kept.", "Merge", () => resolveDup.mutate({ dupId: d.id, action: "MERGE", primaryLeadId: lead.id }), false)} />
-                    </View>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          </Section>
-        ) : null}
-
-        <Section title="Contact info">
-          <View style={st.panel}>
-            {lead.phone ? <InfoRow icon="call" label="Mobile" value={lead.phone} onPress={() => void Linking.openURL(`tel:${lead.phone}`)} /> : null}
-            {lead.email ? <InfoRow icon="mail" label="Email" value={lead.email} onPress={() => void Linking.openURL(`mailto:${lead.email}`)} /> : null}
-            {lead.location ? <InfoRow icon="location" label="Location" value={lead.location} onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.location!)}`)} /> : null}
-            {lead.interest ? <InfoRow icon="home" label="Interested in" value={lead.interest} /> : null}
-            <InfoRow icon="person" label="Owner" value={lead.assigned_user_name || (canAssign ? "Unassigned · tap to assign" : "Unassigned")} onPress={canAssign ? () => setSheet("assign") : undefined} />
-            {source ? <InfoRow icon="globe" label="Source" value={source} /> : null}
-            {lead.message ? (
-              <View style={st.message}>
-                <Ionicons name="chatbox-ellipses" size={16} color={colors.gold} />
-                <Text style={{ flex: 1, fontSize: 14, color: colors.text, lineHeight: 20 }}>{lead.message}</Text>
+      <ScrollView
+        ref={scroll}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 100, gap: 14 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={colors.primary} colors={[colors.primary]} />}
+      >
+        {/* Identity + stage */}
+        <View style={st.hero}>
+          <View style={{ flexDirection: "row", gap: 12, padding: 14 }}>
+            <Avatar name={lead.name} size={54} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={st.name}>{lead.name || "Unnamed lead"}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                <WebsiteBadge code={lead.website_code} />
+                <StatusBadge name={lead.status_name} color={lead.status_color} />
+                {openDups.length ? <Badge label={`${openDups.length} possible duplicate${openDups.length > 1 ? "s" : ""}`} bg={colors.warningSoft} fg={colors.warning} /> : null}
               </View>
-            ) : null}
+              <Text style={{ fontSize: 12.5, color: colors.textMuted, lineHeight: 18 }}>
+                {lead.interest ? <>Interested in <Text style={{ fontWeight: "600", color: colors.text }}>{lead.interest}</Text> · </> : null}
+                Received {timeAgo(receivedAt)}{lead.form_type ? <> via <Text style={{ fontWeight: "600", color: colors.text }}>{lead.form_type}</Text></> : null}
+              </Text>
+              <Text style={{ fontSize: 11.5, color: colors.textFaint }}>Updated {timeAgo(lead.updated_at)}</Text>
+            </View>
           </View>
-        </Section>
+          {lead.merged_into_lead_id ? (
+            <Pressable onPress={() => router.push(`/lead/${lead.merged_into_lead_id}`)} style={{ paddingHorizontal: 14, paddingBottom: 10 }}>
+              <Text style={{ fontSize: 13, color: colors.warning }}>This lead was merged into lead #{lead.merged_into_lead_id}. Tap to open.</Text>
+            </Pressable>
+          ) : null}
+          {statuses.length ? (
+            <View style={st.stage}>
+              <KvLabel style={{ paddingHorizontal: 14, marginBottom: 8 }}>Stage{status.isPending ? " · updating…" : ""}</KvLabel>
+              {can("lead.edit")
+                ? <StatusStepper statuses={statuses} current={lead.status_id} disabled={status.isPending} onPick={(sid) => status.mutate(sid)} />
+                : <View style={{ paddingHorizontal: 14 }}><StatusBadge name={lead.status_name} color={lead.status_color} /></View>}
+            </View>
+          ) : null}
+        </View>
 
-        {isMeta ? <Section title="Source"><MetaSourceCard lead={lead} /></Section> : null}
+        <AssignmentBanner lead={lead} assignment={lead.assignments?.[0]} userId={me?.user.id} onAck={() => ack.mutate()} acking={ack.isPending} />
 
-        <Section title={openFu.length ? `Follow-ups · ${openFu.length} open` : "Follow-ups"}>
-          <View style={[st.panel, { padding: 16, gap: 12 }]}>
-            {openFu.map((f) => {
-              const over = f.status === "OVERDUE";
+        {/* Key facts */}
+        <View style={st.tiles}>
+          <StatTile icon="hourglass-outline" label="Age" value={ageOf(receivedAt)} sub={formatDateTime(receivedAt)} tone={colors.primary} />
+          <StatTile icon="calendar-outline" label="Next follow-up" tone={overdue ? colors.danger : colors.primary}
+            value={lead.next_followup_at ? <Text style={[st.tileVal, overdue && { color: colors.danger }]}>{overdue ? "Overdue · " : ""}{formatDateTime(lead.next_followup_at)}</Text> : <Text style={[st.tileVal, { color: colors.textFaint }]}>Not scheduled</Text>} />
+          <StatTile icon="person-outline" label="Owner" tone={lead.assigned_user_name ? colors.primary : colors.warning}
+            value={<Text style={[st.tileVal, !lead.assigned_user_name && { color: colors.warning }]} numberOfLines={1}>{lead.assigned_user_name || "Unassigned"}</Text>} />
+          <StatTile icon="globe-outline" label="Source" value={sourceText || "—"} tone={colors.success} />
+          <StatTile icon="alarm-outline" label="Follow-ups" value={`${openFu.length} open · ${lead.followups.length} total`} tone={colors.warning} />
+          <StatTile icon="chatbubble-ellipses-outline" label="Notes · calls" value={`${lead.notes.length} notes · ${calls} calls`} tone={colors.textMuted} />
+        </View>
+
+        {/* Tabs */}
+        <View onLayout={(e) => { tabsY.current = e.nativeEvent.layout.y; }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.tabs}>
+            {tabs.map((t) => {
+              const on = tab === t.key;
               return (
-                <Pressable key={f.id} onPress={() => fuMenu(f)} style={[st.fu, over && { backgroundColor: colors.dangerSoft }]}>
-                  <Ionicons name={over ? "alarm" : "time"} size={18} color={over ? colors.danger : colors.primary} />
-                  <Text style={{ flex: 1, fontWeight: "700", color: over ? colors.danger : colors.text }}>{formatDateTime(f.due_at)}</Text>
-                  <Badge label={titleCase(f.priority)} bg="#fff" fg={over ? colors.danger : colors.primary} />
-                  <Ionicons name="ellipsis-vertical" size={16} color={colors.textMuted} />
+                <Pressable key={t.key} onPress={() => { tap(); setTab(t.key); }} style={[st.tabBtn, on && st.tabOn]}>
+                  <Text style={{ fontSize: 13, fontWeight: "600", color: on ? colors.primary : colors.textMuted }}>{t.label}</Text>
+                  {t.n ? <View style={[st.count, t.alert ? { backgroundColor: colors.dangerSoft } : on && { backgroundColor: colors.primarySoft }]}><Text style={{ fontSize: 10.5, fontWeight: "700", color: t.alert ? colors.danger : on ? colors.primary : colors.textMuted }}>{t.n}</Text></View> : null}
                 </Pressable>
               );
             })}
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={[st.panelLabel, { flex: 1 }]}>Quick schedule</Text>
-              <Text onPress={() => { setEditingFu(null); setSheet("followup"); }} style={{ color: colors.primary, fontWeight: "700" }}>Custom date & time</Text>
-            </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {SLOTS.map(([label], i) => <Chip key={label} label={label} active={slot === i} onPress={() => setSlot(slot === i ? null : i)} />)}
-            </View>
-            {slot !== null ? (
-              <>
-                <Input value={fuNote} onChangeText={setFuNote} icon="create-outline" placeholder="Add an agenda (optional)" />
-                <Button title={`Schedule for ${formatDateTime(SLOTS[slot]![1]().toISOString())}`} icon="calendar" onPress={() => addFollowup.mutate()} loading={addFollowup.isPending} />
-              </>
-            ) : null}
-          </View>
-        </Section>
-
-        <View style={{ gap: 10 }}>
-          <View style={st.tabs}>
-            {(can("aicall.view") ? (["activity", "notes", "ai"] as const) : (["activity", "notes"] as const)).map((t) => (
-              <Pressable key={t} onPress={() => setTab(t)} style={[st.tabBtn, tab === t && st.tabActive]}>
-                <Text numberOfLines={1} style={{ fontWeight: "700", color: tab === t ? colors.primary : colors.textMuted }}>{t === "activity" ? `Timeline · ${lead.activities.length}` : t === "notes" ? `Notes · ${lead.notes.length}` : "AI calls"}</Text>
-              </Pressable>
-            ))}
-          </View>
-
-          {tab === "ai" ? (
-            <AiCallsPanel leadId={lead.id} hasPhone={Boolean(lead.phone)} />
-          ) : tab === "notes" ? (
-            <View style={[st.panel, { padding: 16, gap: 12 }]}>
-              <Input value={note} onChangeText={setNote} placeholder="Log a call outcome, budget, requirement…" multiline maxLength={5000} />
-              <Button title="Save note" icon="send" onPress={() => addNote.mutate()} loading={addNote.isPending} disabled={!note.trim()} />
-              {lead.notes.map((n) => (
-                <View key={n.id} style={{ flexDirection: "row", gap: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: "#F0F1F6" }}>
-                  <Avatar name={n.author} size={32} />
-                  <View style={{ flex: 1 }}>
-                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Text style={{ fontWeight: "700", color: colors.text }}>{n.author || "Unknown"}</Text>
-                      <Text style={{ fontSize: 12, color: colors.textFaint }}>{timeAgo(n.created_at)}</Text>
-                    </View>
-                    <Text style={{ fontSize: 14, color: colors.text, lineHeight: 20, marginTop: 3 }}>{n.body}</Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={[st.panel, { padding: 16 }]}>
-              {lead.activities.map((a, i) => {
-                const meta = ACTIVITY[a.type] ?? { label: titleCase(a.type), icon: "ellipse" as IconName, tone: colors.textMuted };
-                const d = describe(a.type, a.meta);
-                const last = i === lead.activities.length - 1;
-                return (
-                  <View key={a.id} style={{ flexDirection: "row", gap: 12 }}>
-                    <View style={{ alignItems: "center" }}>
-                      <View style={[st.tlIcon, { backgroundColor: `${meta.tone}1A` }]}><Ionicons name={meta.icon} size={15} color={meta.tone} /></View>
-                      {!last ? <View style={st.tlLine} /> : null}
-                    </View>
-                    <View style={{ flex: 1, paddingBottom: last ? 0 : 18, paddingTop: 4 }}>
-                      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-                        <Text style={{ fontWeight: "700", color: colors.text, flex: 1 }}>{meta.label}</Text>
-                        <Text style={{ fontSize: 12, color: colors.textFaint }}>{timeAgo(a.created_at)}</Text>
-                      </View>
-                      {d ? <Text style={{ fontSize: 13.5, color: colors.textMuted, marginTop: 2 }}>{d}</Text> : null}
-                      <Text style={{ fontSize: 12, color: colors.textFaint, marginTop: 2 }}>by {a.actor || "System"}</Text>
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          )}
+          </ScrollView>
         </View>
+
+        {tab === "overview" ? (
+          <>
+            {openDups.length ? (
+              <Panel title="Possible duplicates" tone={{ bg: colors.warningSoft, border: `${colors.warning}40` }}>
+                {openDups.map((d) => {
+                  const reasons = parseJson<string[]>(d.match_reasons, []).join(", ").replace("cross_website", "different website");
+                  return (
+                    <View key={d.id} style={st.dup}>
+                      <Pressable onPress={() => router.push(`/lead/${d.candidate_id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <View style={{ flex: 1, gap: 3 }}>
+                          <Text style={{ fontWeight: "600", color: colors.text }}>{d.name || "Unnamed"}</Text>
+                          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}><WebsiteBadge code={d.website_code} /><Text style={{ fontSize: 12, color: colors.textMuted }}>{d.external_lead_id}</Text></View>
+                          {reasons ? <Text style={{ fontSize: 12, color: colors.textMuted }}>Matched on {reasons}</Text> : null}
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+                      </Pressable>
+                      {can("lead.merge") ? (
+                        <View style={{ flexDirection: "row", gap: 8 }}>
+                          <Button title="Keep separate" size="sm" variant="outline" style={{ flex: 1 }} onPress={() => resolveDup.mutate({ dupId: d.id, action: "KEEP_SEPARATE" })} />
+                          <Button title="Merge here" size="sm" icon="git-merge" style={{ flex: 1 }} onPress={() => confirm("Merge into this lead?", "Both records and their external IDs are kept; the other lead is marked as merged into this one.", "Merge", () => resolveDup.mutate({ dupId: d.id, action: "MERGE", primaryLeadId: lead.id }), false)} />
+                        </View>
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </Panel>
+            ) : null}
+
+            <Panel title="Contact">
+              {lead.phone ? (
+                <ContactRow icon="call-outline" value={lead.phone} copyLabel="Phone" onPress={() => void Linking.openURL(`tel:${lead.phone}`)}
+                  extra={wa ? <Pressable hitSlop={8} accessibilityLabel="WhatsApp" onPress={() => void Linking.openURL(wa)} style={st.waBtn}><Ionicons name="logo-whatsapp" size={17} color={colors.whatsapp} /></Pressable> : null} />
+              ) : null}
+              {lead.email ? <ContactRow icon="mail-outline" value={lead.email} copyLabel="Email" onPress={() => void Linking.openURL(`mailto:${lead.email}`)} /> : null}
+              {lead.location ? <ContactRow icon="location-outline" value={lead.location} onPress={() => void Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lead.location!)}`)} /> : null}
+              {lead.interest ? <ContactRow icon="locate-outline" value={lead.interest} /> : null}
+              {!lead.phone && !lead.email && !lead.location ? <Text style={{ color: colors.textFaint, fontSize: 13 }}>No contact details captured.</Text> : null}
+              {lead.message ? (
+                <View style={st.message}>
+                  <KvLabel>Message</KvLabel>
+                  <Text selectable style={{ fontSize: 13.5, color: colors.text, lineHeight: 20 }}>{lead.message}</Text>
+                </View>
+              ) : null}
+            </Panel>
+
+            {isMeta ? <MetaSourceCard lead={lead} /> : <SourceCard lead={lead} />}
+
+            <AssignmentCard lead={lead} canAssign={canAssign} onAssign={() => setSheet("assign")} department={lead.department_name} />
+          </>
+        ) : tab === "activity" ? (
+          <Panel>
+            {noteComposer}
+            <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: 4 }} />
+            {lead.activities.length ? <Timeline items={lead.activities} /> : <EmptyState icon="pulse-outline" title="No activity yet" />}
+          </Panel>
+        ) : tab === "notes" ? (
+          <Panel>
+            {noteComposer}
+            {lead.notes.length === 0 ? <EmptyState icon="chatbubbles-outline" title="No notes yet" text="Log call outcomes, requirements and budget here so the whole team stays in sync." /> : lead.notes.map((n) => (
+              <View key={n.id} style={{ flexDirection: "row", gap: 10 }}>
+                <Avatar name={n.author} size={30} />
+                <View style={st.noteBubble}>
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+                    <Text style={{ fontWeight: "600", fontSize: 13, color: colors.text }}>{n.author || "Unknown"}</Text>
+                    <Text style={{ fontSize: 11, color: colors.textFaint }}>{timeAgo(n.created_at)}</Text>
+                  </View>
+                  <Text selectable style={{ fontSize: 13.5, color: colors.text, lineHeight: 20, marginTop: 3 }}>{n.body}</Text>
+                </View>
+              </View>
+            ))}
+          </Panel>
+        ) : tab === "followups" ? (
+          <Panel title="Follow-ups" right={<Text onPress={() => { setEditingFu(null); setSheet("followup"); }} style={{ color: colors.primary, fontWeight: "600", fontSize: 13 }}>Assign to someone</Text>}>
+            <FollowupForm onSubmit={(b) => addFollowup.mutate(b)} pending={addFollowup.isPending} />
+            {lead.followups.length === 0 ? <EmptyState icon="calendar-outline" title="No follow-ups scheduled" text="Use a quick pick above to book the next call." /> : lead.followups.map((f) => {
+              const done = f.status === "COMPLETED";
+              const over = f.status === "OVERDUE";
+              const open = f.status === "UPCOMING" || over;
+              const tone = done ? colors.success : over ? colors.danger : colors.primary;
+              return (
+                <Pressable key={f.id} disabled={!open} onPress={() => fuMenu(f)} style={[st.fu, over && { borderColor: `${colors.danger}40`, backgroundColor: colors.dangerSoft }]}>
+                  <View style={[st.fuIcon, { backgroundColor: `${tone}14` }]}><Ionicons name={done ? "checkmark-circle-outline" : "calendar-outline"} size={16} color={tone} /></View>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={[{ fontSize: 13.5, fontWeight: "600", color: colors.text }, done && { textDecorationLine: "line-through", color: colors.textMuted }]}>{formatDateTime(f.due_at)}</Text>
+                    <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
+                      <Badge label={titleCase(f.status)} bg={`${tone}12`} fg={tone} />
+                      <PriorityBadge p={f.priority} />
+                    </View>
+                    {f.notes ? <Text style={{ fontSize: 13, color: colors.textMuted }}>{f.notes}</Text> : null}
+                    {f.owner ? <Text style={{ fontSize: 11, color: colors.textFaint }}>Owner: {f.owner}</Text> : null}
+                  </View>
+                  {open ? <Button title="Done" size="sm" variant="outline" icon="checkmark" onPress={() => fuAction.mutate({ fid: f.id, status: "COMPLETED" })} /> : null}
+                </Pressable>
+              );
+            })}
+          </Panel>
+        ) : (
+          <AiCallsPanel leadId={lead.id} hasPhone={Boolean(lead.phone)} />
+        )}
+      </ScrollView>
+
+      {/* Sticky action bar */}
+      <View style={[st.bar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        <BarBtn icon="call" label="Call" primary disabled={!lead.phone} onPress={() => void Linking.openURL(`tel:${lead.phone}`)} />
+        <BarBtn icon="logo-whatsapp" label="WhatsApp" tone={colors.whatsapp} disabled={!wa} onPress={() => wa && void Linking.openURL(wa)} />
+        <BarBtn icon="mail-outline" label="Email" disabled={!lead.email} onPress={() => void Linking.openURL(`mailto:${lead.email}`)} />
+        <BarBtn icon="calendar-outline" label="Follow-up" tone={overdue ? colors.danger : undefined} onPress={newFollowup} />
       </View>
+
       {sheet === "edit" ? <EditLeadSheet lead={lead} open onClose={() => setSheet(null)} /> : null}
       {sheet === "assign" ? <AssignSheet lead={lead} open onClose={() => setSheet(null)} /> : null}
       {sheet === "followup" ? <FollowupSheet leadId={lead.id} followup={editingFu} open onClose={() => { setSheet(null); setEditingFu(null); }} /> : null}
-    </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: "800", color: colors.text, letterSpacing: -0.4, marginLeft: 4 },
-  back: { width: 40, height: 40, borderRadius: 20, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow.card },
-  profile: { marginHorizontal: 16, marginTop: 10, padding: 16, gap: 14 },
-  name: { color: colors.text, fontSize: 20, fontWeight: "800", letterSpacing: -0.4 },
-  action: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  mini: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, backgroundColor: colors.primarySoft },
-  kvValue: { fontSize: 14, fontWeight: "600", color: colors.text },
-  panel: { backgroundColor: "#fff", borderRadius: 22, ...shadow.card, gap: 10 },
-  panelLabel: { fontSize: 13, fontWeight: "700", color: colors.textMuted, marginBottom: 2 },
-  info: { flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 16, paddingVertical: 4 },
-  infoIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
-  message: { flexDirection: "row", gap: 10, margin: 12, marginTop: 4, padding: 12, borderRadius: 14, backgroundColor: colors.goldSoft },
-  fu: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.primarySoft, borderRadius: 14, padding: 12 },
-  tabs: { flexDirection: "row", backgroundColor: "#ECE8F7", borderRadius: 16, padding: 4 },
-  tabBtn: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12 },
-  tabActive: { backgroundColor: "#fff", ...shadow.card },
-  tlIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  tlLine: { flex: 1, width: 2, backgroundColor: "#ECEEF5", marginVertical: 4 },
+  top: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: colors.page },
+  round: { width: 38, height: 38, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  idPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, maxWidth: 200 },
+  idText: { fontSize: 12, fontWeight: "600", color: colors.textMuted, fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace" },
+  hero: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, overflow: "hidden", ...shadow.card },
+  name: { fontSize: 19, fontWeight: "700", color: colors.text, letterSpacing: -0.3 },
+  stage: { paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.page },
+  tiles: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tileVal: { fontSize: 13, fontWeight: "600", color: colors.text, marginTop: 1 },
+  tabs: { gap: 4, padding: 4, backgroundColor: colors.card, borderRadius: radius.lg + 2, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  tabBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.md },
+  tabOn: { backgroundColor: colors.primarySoft },
+  count: { minWidth: 18, paddingHorizontal: 5, height: 18, borderRadius: 9, backgroundColor: colors.page, alignItems: "center", justifyContent: "center" },
+  contact: { flexDirection: "row", alignItems: "center", gap: 6 },
+  contactIcon: { width: 32, height: 32, borderRadius: radius.md, backgroundColor: colors.page, alignItems: "center", justifyContent: "center" },
+  waBtn: { width: 28, height: 28, alignItems: "center", justifyContent: "center" },
+  message: { gap: 4, marginTop: 4, padding: 12, borderRadius: radius.lg, backgroundColor: colors.goldSoft, borderLeftWidth: 3, borderLeftColor: colors.saffron },
+  dup: { gap: 8, padding: 10, borderRadius: 12, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  noteBubble: { flex: 1, padding: 10, borderRadius: 12, borderTopLeftRadius: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.card },
+  fu: { flexDirection: "row", alignItems: "flex-start", gap: 10, padding: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.card },
+  fuIcon: { width: 32, height: 32, borderRadius: radius.md, alignItems: "center", justifyContent: "center" },
+  bar: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", gap: 6, paddingHorizontal: 10, paddingTop: 8, backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, ...shadow.float },
+  barBtn: { flex: 1, minHeight: 50, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", gap: 2 },
 });

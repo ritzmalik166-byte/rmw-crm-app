@@ -1,15 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import type { ComponentProps, ReactNode } from "react";
 import { useState } from "react";
-import {
-  ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
-  type StyleProp, type TextInputProps, type TextStyle, type ViewStyle,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { Text, TextInput } from "@/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { initials } from "@/lib/format";
-import { colors, gradients, shadow, statusTone, websiteTone } from "@/lib/theme";
+import { colors, radius, shadow, statusTone, websiteTone } from "@/lib/theme";
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 
@@ -46,7 +43,7 @@ export function Header({ title, subtitle, right, eyebrow, onBack }: { title: str
       {onBack ? <IconButton icon="chevron-back" onPress={onBack} /> : null}
       <View style={{ flex: 1 }}>
         {eyebrow ? <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: "600", marginBottom: 2 }}>{eyebrow}</Text> : null}
-        <Text style={{ color: colors.text, fontSize: 26, fontWeight: "800", letterSpacing: -0.6 }} numberOfLines={1}>{title}</Text>
+        <Text style={{ color: colors.text, fontSize: 22, fontWeight: "700", letterSpacing: -0.4 }} numberOfLines={1}>{title}</Text>
         {subtitle ? <Text style={{ color: colors.textMuted, fontSize: 14, marginTop: 2 }}>{subtitle}</Text> : null}
       </View>
       {right}
@@ -58,7 +55,7 @@ export function IconButton({ icon, onPress, badge, tone = colors.text }: { icon:
   return (
     <Pressable onPress={onPress} hitSlop={8} style={({ pressed }) => [st.iconBtn, pressed && { transform: [{ scale: 0.94 }] }]}>
       <Ionicons name={icon} size={21} color={tone} />
-      {badge ? <View style={st.dot}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>{badge > 9 ? "9+" : badge}</Text></View> : null}
+      {badge ? <View style={st.dot}><Text style={{ color: "#fff", fontSize: 10, fontWeight: "700" }}>{badge > 9 ? "9+" : badge}</Text></View> : null}
     </Pressable>
   );
 }
@@ -68,7 +65,7 @@ export function Section({ title, action, onAction, children }: { title: string; 
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 4 }}>
-        <Text style={{ flex: 1, fontSize: 17, fontWeight: "700", color: colors.text, letterSpacing: -0.3 }}>{title}</Text>
+        <Text style={{ flex: 1, fontSize: 15, fontWeight: "600", color: colors.text, letterSpacing: -0.2 }}>{title}</Text>
         {action ? <Text onPress={onAction} style={{ color: colors.primary, fontWeight: "600", fontSize: 14 }}>{action}</Text> : null}
       </View>
       {children}
@@ -83,9 +80,9 @@ export function Card({ children, style, title, padded = true }: { children: Reac
 
 export function Badge({ label, bg, fg, dot }: { label: string; bg: string; fg: string; dot?: boolean }) {
   return (
-    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5 }}>
+    <View style={{ backgroundColor: bg, borderRadius: 999, borderWidth: 1, borderColor: `${fg}33`, paddingHorizontal: 8, paddingVertical: 2, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 5 }}>
       {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: fg }} /> : null}
-      <Text style={{ color: fg, fontSize: 11.5, fontWeight: "700" }}>{label}</Text>
+      <Text style={{ color: fg, fontSize: 11.5, fontWeight: "600" }}>{label}</Text>
     </View>
   );
 }
@@ -101,35 +98,34 @@ export const WebsiteBadge = ({ code }: { code?: string | null }) => {
   return <Badge label={code} bg={t.bg} fg={t.fg} />;
 };
 
-const AVATAR_PALETTE = ["#5B3FD6", "#7C5CFF", "#13A89A", "#E5484D", "#E8A23A", "#F2994A", "#3E6CF0", "#D6409F"];
+const AVATAR_PALETTE = ["#2563EB", "#0EA5E9", "#14B8A6", "#DC2626", "#D97706", "#E11D48", "#7C3AED", "#059669"];
 export function Avatar({ name, size = 44, tone, src }: { name?: string | null; size?: number; tone?: string; src?: string | null }) {
-  if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "#E9EBF3" }} accessibilityLabel={name ? `${name}'s photo` : undefined} />;
+  if (src) return <Image source={{ uri: src }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.border }} accessibilityLabel={name ? `${name}'s photo` : undefined} />;
   const hash = [...String(name || "?")].reduce((a, c) => a + c.charCodeAt(0), 0);
   const bg = tone ?? AVATAR_PALETTE[hash % AVATAR_PALETTE.length]!;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: `${bg}1F`, alignItems: "center", justifyContent: "center" }}>
-      <Text style={{ color: bg, fontWeight: "800", fontSize: size * 0.36 }}>{initials(name)}</Text>
+      <Text style={{ color: bg, fontWeight: "700", fontSize: size * 0.36 }}>{initials(name)}</Text>
     </View>
   );
 }
 
 type BtnProps = { title: string; onPress?: () => void; icon?: IconName; variant?: "primary" | "outline" | "ghost" | "success" | "soft"; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; size?: "md" | "lg" | "sm" };
 export function Button({ title, onPress, icon, variant = "primary", loading, disabled, style, size = "md" }: BtnProps) {
-  const h = size === "lg" ? 56 : size === "sm" ? 36 : 48;
-  const fg = variant === "primary" || variant === "success" ? "#fff" : variant === "soft" ? colors.primary : variant === "ghost" ? colors.primary : colors.text;
+  const h = size === "lg" ? 52 : size === "sm" ? 36 : 46;
+  const fg = variant === "primary" || variant === "success" ? "#fff" : variant === "soft" ? colors.primaryText : variant === "ghost" ? colors.primary : colors.text;
   const content = (
     <>
       {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Ionicons name={icon} size={size === "sm" ? 15 : 18} color={fg} /> : null}
-      <Text style={{ color: fg, fontWeight: "700", fontSize: size === "sm" ? 13 : 16, letterSpacing: -0.2 }}>{title}</Text>
+      <Text style={{ color: fg, fontWeight: "600", fontSize: size === "sm" ? 13 : 15, letterSpacing: -0.1 }}>{title}</Text>
     </>
   );
   const press = () => { void Haptics.selectionAsync(); onPress?.(); };
   return (
     <Pressable onPress={press} disabled={disabled || loading} style={({ pressed }) => [{ opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] }, style]}>
-      {variant === "primary" ? (
-        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[st.btn, { height: h, borderRadius: h / 2.6 }]}>{content}</LinearGradient>
-      ) : (
-        <View style={[st.btn, { height: h, borderRadius: h / 2.6 },
+      {(
+        <View style={[st.btn, { height: h, borderRadius: radius.lg },
+          variant === "primary" && { backgroundColor: colors.primary, ...shadow.card },
           variant === "success" && { backgroundColor: colors.whatsapp },
           variant === "outline" && { backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
           variant === "soft" && { backgroundColor: colors.primarySoft },
@@ -169,7 +165,7 @@ export function Chip({ label, active, onPress, icon, dark, count }: { label: str
       style={[st.chip, dark && st.chipDark, active && (dark ? { backgroundColor: "#fff", borderColor: "#fff" } : { backgroundColor: colors.primary, borderColor: colors.primary })]}
     >
       {icon ? <Ionicons name={icon} size={14} color={active && dark ? colors.primary : active ? "#fff" : dark ? "rgba(255,255,255,0.7)" : colors.textMuted} /> : null}
-      <Text style={{ color: active && dark ? colors.primary : fg, fontSize: 14, fontWeight: "600" }}>{label}{count !== undefined ? ` (${count})` : ""}</Text>
+      <Text style={{ color: active && dark ? colors.primary : fg, fontSize: 13.5, fontWeight: "600" }}>{label}{count !== undefined ? ` (${count})` : ""}</Text>
     </Pressable>
   );
 }
@@ -213,18 +209,18 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
 }
 
 export const s = StyleSheet.create({
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: "#fff", paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: colors.text },
 });
 
 const st = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 20, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   btn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 20 },
-  label: { fontSize: 13, fontWeight: "600", color: colors.textMuted, marginLeft: 2 },
-  field: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1.5, borderColor: colors.border, borderRadius: 16, backgroundColor: "#FAF9FE", paddingHorizontal: 14 },
-  fieldFocus: { borderColor: colors.primary, backgroundColor: "#fff" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 15, paddingVertical: 8 },
+  label: { fontSize: 11, fontWeight: "600", color: colors.textMuted, marginLeft: 2, letterSpacing: 0.8, textTransform: "uppercase" },
+  field: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: 1, borderColor: colors.input, borderRadius: radius.lg, backgroundColor: "#fff", paddingHorizontal: 14 },
+  fieldFocus: { borderColor: colors.primary, backgroundColor: "#fff", shadowColor: colors.primary, shadowOpacity: 0.15, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  chip: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff", borderRadius: 999, paddingHorizontal: 13, paddingVertical: 7 },
   chipDark: { backgroundColor: "rgba(255,255,255,0.1)", borderColor: "rgba(255,255,255,0.18)" },
-  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 14, ...shadow.card },
-  iconBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow.card },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: radius.lg, borderWidth: 1, borderColor: colors.input, paddingHorizontal: 12 },
+  iconBtn: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
   dot: { position: "absolute", top: 4, right: 4, minWidth: 17, height: 17, borderRadius: 9, paddingHorizontal: 3, backgroundColor: colors.danger, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
 });

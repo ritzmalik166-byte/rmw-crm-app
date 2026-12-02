@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { StackHeader } from "@/components/kit";
 import { Badge, Button, ErrorView, Loading, Screen } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -55,8 +56,8 @@ export default function Sessions() {
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 20, padding: 14, ...shadow.card },
-  icon: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, ...shadow.card },
+  icon: { width: 44, height: 44, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 15, fontWeight: "700", color: colors.text, flexShrink: 1 },
   meta: { fontSize: 12.5, color: colors.textMuted },
 });

@@ -3,7 +3,8 @@ import Constants from "expo-constants";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Group, ListRow } from "@/components/kit";
 import { Avatar } from "@/components/ui";
@@ -86,11 +87,11 @@ export default function Profile() {
 }
 
 const st = StyleSheet.create({
-  hero: { alignItems: "center", paddingBottom: 48, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
-  avatarRing: { padding: 3, borderRadius: 48, backgroundColor: "#fff", ...shadow.float },
+  hero: { alignItems: "center", paddingBottom: 48, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 },
+  avatarRing: { padding: 3, borderRadius: 48, backgroundColor: "#fff" },
   uploading: { position: "absolute", top: 3, left: 3, width: 84, height: 84, borderRadius: 42, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
-  camera: { position: "absolute", bottom: 0, right: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
-  name: { color: "#fff", fontSize: 22, fontWeight: "800", marginTop: 14, letterSpacing: -0.4 },
+  camera: { position: "absolute", bottom: 0, right: 0, width: 30, height: 30, borderRadius: 15, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: "#fff" },
+  name: { color: "#fff", fontSize: 22, fontWeight: "700", marginTop: 14, letterSpacing: -0.4 },
   email: { color: "rgba(255,255,255,0.65)", fontSize: 14, marginTop: 4 },
   role: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   roleText: { color: "#fff", fontSize: 12.5, fontWeight: "600" },

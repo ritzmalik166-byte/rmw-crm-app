@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { StackHeader } from "@/components/kit";
 import { Avatar, Button, EmptyState, ErrorView, Loading, SearchBar } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -57,7 +58,7 @@ export default function AllSessions() {
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#fff", borderRadius: 20, padding: 14, ...shadow.card },
+  card: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, ...shadow.card },
   name: { fontSize: 15, fontWeight: "700", color: colors.text },
   meta: { fontSize: 12.5, color: colors.textMuted },
 });

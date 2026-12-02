@@ -1,6 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
+import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { colors } from "@/lib/theme";
 
 /** Soft glowing wave built from a huge rotated, rounded gradient slab (no SVG dependency). */
@@ -41,11 +42,7 @@ export function BrandSplash({ done, onFinish }: { done: boolean; onFinish: () =>
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity: exit, zIndex: 100 }]} pointerEvents="none">
-      <LinearGradient colors={["#120B2B", "#22154F", "#1A1040"]} start={{ x: 0.1, y: 0 }} end={{ x: 0.9, y: 1 }} style={StyleSheet.absoluteFill} />
-      <Wave top={-150} rotate="-14deg" colors={["#F2994A", "#8A5BE8", "rgba(74,47,158,0)"]} opacity={0.55} />
-      <Wave top={-190} rotate="-8deg" colors={["#4A2F9E", "#2A1B5E"]} opacity={0.9} />
-      <Wave bottom={-170} rotate="-12deg" colors={["rgba(74,47,158,0)", "#8A5BE8", "#F2B54A"]} opacity={0.55} />
-      <Wave bottom={-210} rotate="-6deg" colors={["#2A1B5E", "#4A2F9E"]} opacity={0.9} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.navy }]} />
 
       <View style={st.center}>
         <Animated.View style={[st.logoTile, { opacity: logo, transform: [{ scale: logo.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
@@ -74,11 +71,11 @@ const st = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   waveWrap: { position: "absolute", left: -160, right: -160, height: 300 },
   wave: { flex: 1, borderRadius: 300 },
-  logoTile: { width: 104, height: 104, borderRadius: 30, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#8A5BE8", shadowOpacity: 0.55, shadowRadius: 30, shadowOffset: { width: 0, height: 10 }, elevation: 16 },
-  word: { color: "#fff", fontSize: 36, fontWeight: "800", letterSpacing: 0.5 },
+  logoTile: { width: 104, height: 104, borderRadius: 16, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 8 },
+  word: { color: "#fff", fontSize: 32, fontWeight: "700", letterSpacing: 0.5 },
   tag: { color: "rgba(255,255,255,0.75)", fontSize: 12, marginTop: 10, letterSpacing: 4, fontWeight: "600" },
   spinTrack: { width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: "rgba(255,255,255,0.08)" },
-  spinArc: { position: "absolute", top: -4, left: -4, width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: "transparent", borderTopColor: colors.gold, borderRightColor: "#8A5BE8" },
+  spinArc: { position: "absolute", top: -4, left: -4, width: 54, height: 54, borderRadius: 27, borderWidth: 4, borderColor: "transparent", borderTopColor: "#fff", borderRightColor: colors.primary },
   loading: { color: "#fff", fontSize: 17, fontWeight: "700", marginTop: 20 },
   loadingSub: { color: "rgba(255,255,255,0.6)", fontSize: 13, marginTop: 4 },
 });

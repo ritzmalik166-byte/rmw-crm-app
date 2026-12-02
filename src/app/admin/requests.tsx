@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { MultiSelectField, SelectField, Sheet, StackHeader } from "@/components/kit";
 import { Avatar, Badge, Button, EmptyState, ErrorView, Input, Loading } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -93,7 +94,7 @@ export default function AccessRequests() {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 14, gap: 10, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 10, ...shadow.card },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
   meta: { fontSize: 13, color: colors.textMuted },
 });

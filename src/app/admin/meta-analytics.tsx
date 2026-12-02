@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { SelectField, StackHeader } from "@/components/kit";
 import { RangeBar, rangeLabel, ymd, type Range } from "@/components/RangeBar";
 import { Button, ErrorView, Loading, Screen } from "@/components/ui";
@@ -147,17 +148,17 @@ const st = StyleSheet.create({
   filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   half: { width: "48.5%" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  tile: { width: "48%", flexGrow: 1, backgroundColor: "#fff", borderRadius: 18, padding: 14, gap: 2, ...shadow.card },
+  tile: { width: "48%", flexGrow: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 2, ...shadow.card },
   tileL: { fontSize: 11, fontWeight: "700", color: colors.textMuted, textTransform: "uppercase", letterSpacing: 0.5 },
-  tileV: { fontSize: 22, fontWeight: "800", color: colors.text },
+  tileV: { fontSize: 22, fontWeight: "700", color: colors.text },
   hint: { fontSize: 11.5, color: colors.textFaint },
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 14, gap: 8, ...shadow.card },
-  title: { fontSize: 15, fontWeight: "800", color: colors.text },
-  track: { flex: 1, height: 26, backgroundColor: "#F0F2F7", borderRadius: 8, overflow: "hidden" },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 8, ...shadow.card },
+  title: { fontSize: 15, fontWeight: "700", color: colors.text },
+  track: { flex: 1, height: 26, backgroundColor: colors.border, borderRadius: 8, overflow: "hidden" },
   fill: { height: 26, borderRadius: 8, backgroundColor: colors.primary, justifyContent: "center", paddingHorizontal: 6 },
   chart: { height: 140, flexDirection: "row", alignItems: "flex-end", gap: 1 },
-  camp: { paddingVertical: 10, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: "#F0F1F6", borderRadius: 10, gap: 4 },
+  camp: { paddingVertical: 10, paddingHorizontal: 6, borderTopWidth: 1, borderTopColor: colors.border, borderRadius: 10, gap: 4 },
   campRow: { flexDirection: "row", justifyContent: "space-between", gap: 6 },
   cell: { flex: 1, fontSize: 12, color: colors.textMuted },
-  cellB: { fontWeight: "800", color: colors.text },
+  cellB: { fontWeight: "700", color: colors.text },
 });

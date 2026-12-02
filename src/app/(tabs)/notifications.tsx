@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { EmptyState, ErrorView, Header, Loading, type IconName } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
@@ -77,8 +78,8 @@ export default function Notifications() {
 
 const st = StyleSheet.create({
   readAll: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 6 },
-  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#fff", borderRadius: 20, padding: 14, ...shadow.card },
-  icon: { width: 44, height: 44, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  card: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, ...shadow.card },
+  icon: { width: 44, height: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   title: { flex: 1, fontSize: 15, fontWeight: "700", color: colors.text },
   time: { fontSize: 12, color: colors.textFaint },
   body: { fontSize: 13.5, color: colors.textMuted, lineHeight: 19 },

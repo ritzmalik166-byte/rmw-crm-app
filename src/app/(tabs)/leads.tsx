@@ -1,45 +1,59 @@
 import { Ionicons } from "@expo/vector-icons";
-import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
-import { useEffect, useState, type ReactNode } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { RangeBar, type Range } from "@/components/RangeBar";
-import { LeadCard } from "@/components/LeadCard";
+import { router, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "@/components/Typography";
+import { RangeBar, monthRange, todayRange, type Range } from "@/components/RangeBar";
 import { MetaFormRow, MetaLogo } from "@/components/Meta";
 import { Sheet } from "@/components/kit";
-import { Chip, EmptyState, ErrorView, Header, Loading, SearchBar } from "@/components/ui";
+import { LeadFilterSheet, SortSheet } from "@/components/leads/LeadFilterSheet";
+import { LeadList } from "@/components/leads/LeadList";
+import { Chip, EmptyState, Loading, SearchBar, type IconName } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
+import { useLookups } from "@/lib/hooks";
+import { EMPTY_FILTERS, SORTS, activeFilterCount, cleanParams, exportLeadsCsv, usePipelinesData, type LeadFilters, type SortKey } from "@/lib/leadQueries";
 import { useMetaForms, type Channel } from "@/lib/meta";
-import { colors, shadow } from "@/lib/theme";
 import { PIPELINES, usePipelines, type PipelineCounts, type PipelineKey } from "@/lib/pipelines";
+import { colors, radius, shadow } from "@/lib/theme";
 import { useAuth } from "@/providers/AuthProvider";
-import type { LeadRow, Paged } from "@/lib/types";
 
-const FILTERS = [
-  { key: "all", label: "All", params: {} },
-  { key: "me", label: "My leads", params: { assignedUserId: "me" } },
-  { key: "unassigned", label: "Unassigned", params: { assignedUserId: "unassigned" } },
-  { key: "mpf", label: "MPF Leads", params: { pipeline: "mpf" } },
-  { key: "rmw", label: "RMW Leads", params: { pipeline: "rmw" } },
-  { key: "ct", label: "CT Leads", params: { pipeline: "ct" } },
-  { key: "ctmpl", label: "CTMPL Leads", params: { pipeline: "ctmpl" } },
-  { key: "career", label: "Careers", params: { pipeline: "career" } },
-] as const;
-
-type FilterKey = (typeof FILTERS)[number]["key"];
+type PipeKey = "all" | PipelineKey | "career";
+type ViewKey = "all" | "mine" | "unassigned" | "new" | "duplicates";
 type Counts = { counts: Partial<Record<PipelineKey | "career", PipelineCounts>> };
+
+const PIPE_CHIPS: { key: PipeKey; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "mpf", label: "MPF" },
+  { key: "rmw", label: "RMW" },
+  { key: "ct", label: "CT" },
+  { key: "ctmpl", label: "CTMPL" },
+  { key: "career", label: "Careers" },
+];
+const VIEWS: { key: ViewKey; label: string; icon: IconName; perm?: string }[] = [
+  { key: "all", label: "All", icon: "albums-outline" },
+  { key: "mine", label: "My leads", icon: "person-outline" },
+  { key: "unassigned", label: "Unassigned", icon: "person-add-outline", perm: "lead.view_all" },
+  { key: "new", label: "New", icon: "sparkles-outline" },
+  { key: "duplicates", label: "Possible duplicates", icon: "copy-outline" },
+];
 
 /** Remount when opened from a Home link with a new range/view, so the screen starts from those values. */
 export default function Leads() {
-  const p = useLocalSearchParams<{ from?: string; to?: string; preset?: Range["preset"]; view?: string; channel?: string; formId?: string }>();
+  const p = useLocalSearchParams<{ from?: string; to?: string; preset?: Range["preset"]; view?: string; channel?: string; formId?: string; statusId?: string }>();
   const channel = p.channel === "meta" || p.channel === "website" ? p.channel : null;
+  const pipe = PIPE_CHIPS.some((c) => c.key === p.view) ? (p.view as PipeKey) : null;
+  const view: ViewKey = p.view === "me" ? "mine" : VIEWS.some((v) => v.key === p.view) ? (p.view as ViewKey) : "all";
   return (
     <LeadsScreen
-      key={`${p.from}|${p.to}|${p.view}|${p.channel}|${p.formId}`}
-      initialRange={p.from && p.to ? { preset: p.preset ?? "custom", from: p.from, to: p.to } : null}
-      initialFilter={(FILTERS.some((f) => f.key === p.view) ? p.view : "all") as FilterKey}
-      initialChannel={channel}
+      key={`${p.from}|${p.to}|${p.view}|${p.channel}|${p.formId}|${p.statusId}`}
+      initialStatusId={p.statusId || ""}
+      initialRange={p.from && p.to ? { preset: p.preset ?? "custom", from: p.from, to: p.to } : monthRange()}
+      initialPipe={channel || p.formId ? "mpf" : pipe ?? "all"}
+      initialView={view}
+      initialChannel={p.formId ? "meta" : channel}
       initialFormId={p.formId || null}
     />
   );
@@ -61,7 +75,7 @@ function ChannelBoxes({ channel, onChange, range }: { channel: Channel | null; o
         </View>
         <View style={{ flexDirection: "row", gap: 14 }}>
           <View><Text style={st.boxNum}>{c?.total ?? "—"}</Text><Text style={st.boxLbl}>Total</Text></View>
-          <View><Text style={[st.boxNum, { color: colors.blue }]}>{c?.new_leads ?? "—"}</Text><Text style={st.boxLbl}>New</Text></View>
+          <View><Text style={[st.boxNum, { color: colors.primary }]}>{c?.new_leads ?? "—"}</Text><Text style={st.boxLbl}>New</Text></View>
           <View><Text style={[st.boxNum, !!c?.unassigned && { color: colors.warning }]}>{c?.unassigned ?? "—"}</Text><Text style={st.boxLbl}>Unassigned</Text></View>
         </View>
       </Pressable>
@@ -75,101 +89,180 @@ function ChannelBoxes({ channel, onChange, range }: { channel: Channel | null; o
   );
 }
 
-function LeadsScreen({ initialRange, initialFilter, initialChannel, initialFormId }: { initialRange: Range | null; initialFilter: FilterKey; initialChannel: Channel | null; initialFormId: string | null }) {
-  const [filter, setFilter] = useState<FilterKey>(initialChannel || initialFormId ? "mpf" : initialFilter);
-  const [channel, setChannel] = useState<Channel | null>(initialFormId ? "meta" : initialChannel);
+function Stat({ label, value, tone, onPress, active }: { label: string; value?: number; tone?: string; onPress?: () => void; active?: boolean }) {
+  return (
+    <Pressable disabled={!onPress} onPress={() => { void Haptics.selectionAsync(); onPress?.(); }} style={({ pressed }) => [st.stat, active && st.statOn, pressed && { opacity: 0.8 }]}>
+      <Text style={[st.statNum, tone ? { color: tone } : null]}>{value === undefined ? "—" : value.toLocaleString("en-IN")}</Text>
+      <Text style={st.statLbl}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function ToolBtn({ icon, label, onPress, badge }: { icon: IconName; label: string; onPress: () => void; badge?: number }) {
+  return (
+    <Pressable onPress={() => { void Haptics.selectionAsync(); onPress(); }} style={({ pressed }) => [st.tool, !!badge && st.toolOn, pressed && { opacity: 0.8 }]}>
+      <Ionicons name={icon} size={16} color={badge ? colors.primary : colors.text} />
+      <Text style={{ fontSize: 13.5, fontWeight: "600", color: badge ? colors.primary : colors.text }} numberOfLines={1}>{label}</Text>
+      {badge ? <View style={st.badge}><Text style={{ color: "#fff", fontSize: 10.5, fontWeight: "700" }}>{badge}</Text></View> : null}
+    </Pressable>
+  );
+}
+
+function HeadBtn({ icon, label, onPress, busy }: { icon: IconName; label: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable onPress={onPress} disabled={busy} hitSlop={6} accessibilityLabel={label} style={({ pressed }) => [st.headBtn, pressed && { opacity: 0.8 }]}>
+      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name={icon} size={19} color={colors.text} />}
+    </Pressable>
+  );
+}
+
+function LeadsScreen({ initialStatusId, initialRange, initialPipe, initialView, initialChannel, initialFormId }: {
+  initialStatusId: string; initialRange: Range | null; initialPipe: PipeKey; initialView: ViewKey; initialChannel: Channel | null; initialFormId: string | null;
+}) {
+  const insets = useSafeAreaInsets();
+  const qc = useQueryClient();
+  const { can } = useAuth();
+  const { data: lk } = useLookups();
+  const canMeta = can("lead.channel.meta");
+  const allowed = usePipelines();
+
+  const [pipe, setPipe] = useState<PipeKey>(initialPipe);
+  const [view, setView] = useState<ViewKey>(initialView);
+  const [channel, setChannel] = useState<Channel | null>(initialChannel);
   const [formId, setFormId] = useState<string | null>(initialFormId);
-  const [formsOpen, setFormsOpen] = useState(false);
-  const [junkOnly, setJunkOnly] = useState(false); // Meta: show junk & test leads instead of genuine ones
+  const [filters, setFilters] = useState<LeadFilters>({ ...EMPTY_FILTERS, statusId: initialStatusId });
+  const [sort, setSort] = useState<SortKey>("created_at:desc");
   const [range, setRange] = useState<Range | null>(initialRange);
   const [text, setText] = useState("");
   const [search, setSearch] = useState("");
+  const [total, setTotal] = useState<number | undefined>();
+  const [formsOpen, setFormsOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setSearch(text.trim()), 350);
     return () => clearTimeout(t);
   }, [text]);
 
-  const { can } = useAuth();
-  const canMeta = can("lead.channel.meta");
-  const allowed = usePipelines();
-  // Pipeline chips only for websites this user can access.
-  const filters = FILTERS.filter((f) => !PIPELINES.some((p) => p.key === f.key) || allowed.some((p) => p.key === f.key));
-  const isMpf = filter === "mpf";
-  const forms = useMetaForms(null, canMeta);
+  const chips = PIPE_CHIPS.filter((c) => !PIPELINES.some((p) => p.key === c.key) || allowed.some((p) => p.key === c.key));
+  const views = VIEWS.filter((v) => !v.perm || can(v.perm));
+  const isMpf = pipe === "mpf";
+  const forms = useMetaForms(null, canMeta && isMpf);
   const form = formId ? forms.data?.find((f) => f.formId === formId) : null;
-  const params: Record<string, string> = {
-    ...FILTERS.find((f) => f.key === filter)!.params,
-    ...(isMpf && channel && (channel !== "meta" || canMeta) ? { channel } : {}),
-    ...(isMpf && channel === "meta" && formId ? { formId } : {}),
-    ...(isMpf && channel === "meta" && junkOnly ? { junk: "only" } : {}),
+  const statuses = lk?.statuses as ({ id: number; name: string; code?: string } & Record<string, unknown>)[] | undefined;
+  const newStatusId = statuses?.find((s) => s.code === "NEW" || s.name.toLowerCase() === "new")?.id;
+  const convertedStatusId = statuses?.find((s) => s.code === "CONVERTED" || /convert|won/i.test(s.name))?.id;
+
+  const pipes = usePipelinesData(range);
+  const formTypes = useMemo(() => {
+    const code = PIPELINES.find((p) => p.key === pipe)?.short;
+    return (pipes.data?.formTypes ?? []).filter((f) => !code || !f.website || f.website === code);
+  }, [pipes.data, pipe]);
+  const summary: Partial<PipelineCounts> | undefined = useMemo(() => {
+    const c = pipes.data?.counts;
+    if (!c) return undefined;
+    if (pipe !== "all") return c[pipe];
+    if (c.all) return c.all;
+    const keys: (keyof PipelineCounts)[] = ["total", "new_leads", "today", "unassigned", "overdue", "converted"];
+    const sum: Partial<PipelineCounts> = {};
+    for (const p of allowed) for (const k of keys) sum[k] = (sum[k] ?? 0) + (c[p.key]?.[k] ?? 0);
+    return sum;
+  }, [pipes.data, pipe, allowed]);
+
+  const [sortBy, dir] = sort.split(":") as [string, string];
+  const viewParams: Record<string, string | undefined> =
+    view === "mine" ? { assignedUserId: "me" } : view === "unassigned" ? { assignedUserId: "unassigned" } : view === "duplicates" ? { duplicates: "true" } : view === "new" ? { statusId: newStatusId ? String(newStatusId) : undefined } : {};
+  const params = useMemo(() => cleanParams({
+    ...filters,
+    websiteId: pipe === "all" ? filters.websiteId : "",
+    ...viewParams,
+    pipeline: pipe === "all" ? "" : pipe,
+    channel: isMpf && channel && (channel !== "meta" || canMeta) ? channel : "",
+    formId: isMpf && channel === "meta" ? formId : "",
+    search,
+    from: range?.from, to: range?.to,
+    sort: sortBy, dir,
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [filters, pipe, view, newStatusId, isMpf, channel, canMeta, formId, search, range, sortBy, dir]);
+
+  const nFilters = activeFilterCount({ ...filters, websiteId: pipe === "all" ? filters.websiteId : "" });
+  const pickPipe = (k: PipeKey) => { setPipe(k); if (k !== "mpf") { setChannel(null); setFormId(null); } };
+  const pickChannel = (c: Channel | null) => { setChannel(c); if (c !== "meta") setFormId(null); };
+  const clearAll = () => { setFilters(EMPTY_FILTERS); setView("all"); setText(""); setSearch(""); };
+  const onTotal = useCallback((n: number | undefined) => setTotal(n), []);
+
+  const doExport = async () => {
+    setExporting(true);
+    try { await exportLeadsCsv(params, pipe); }
+    catch (e) { Alert.alert("Export failed", apiMessage(e)); }
+    finally { setExporting(false); }
   };
-  const q = useInfiniteQuery({
-    queryKey: ["leads", filter, channel, formId, junkOnly, search, range?.from, range?.to],
-    initialPageParam: 1,
-    queryFn: ({ pageParam }) => {
-      const qs = new URLSearchParams({ page: String(pageParam), limit: "25", ...params, ...(search ? { search } : {}), ...(range ? { from: range.from, to: range.to } : {}), sort: "received_at", dir: "desc" });
-      return api<Paged<LeadRow>>(`/crm/leads?${qs}`);
-    },
-    getNextPageParam: (last) => (last.meta.page * last.meta.limit < last.meta.total ? last.meta.page + 1 : undefined),
-  });
-  const pipes = useQuery({
-    queryKey: ["pipelines", range?.from ?? "all", range?.to ?? "all"],
-    queryFn: () => api<Counts>(`/crm/pipelines${range ? `?from=${range.from}&to=${range.to}` : ""}`),
-    placeholderData: keepPreviousData,
-  });
-  const countFor = (k: string) => (k === "career" || PIPELINES.some((p) => p.key === k) ? pipes.data?.counts[k as PipelineKey | "career"]?.total : undefined);
-  const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
-  const total = q.data?.pages[0]?.meta.total;
-  const pickFilter = (k: FilterKey) => { setFilter(k); if (k !== "mpf") { setChannel(null); setFormId(null); } };
-  const pickChannel = (c: Channel | null) => { setChannel(c); if (c !== "meta") { setFormId(null); setJunkOnly(false); } };
-  const junkCount = useQuery({
-    queryKey: ["leads", "meta-junk-count"],
-    queryFn: () => api<Paged<LeadRow>>("/crm/leads?pipeline=mpf&channel=meta&junk=only&limit=1").then((r) => r.meta.total),
-    enabled: canMeta && isMpf && channel === "meta",
-    staleTime: 60_000,
-  });
+
+  const countFor = (k: PipeKey) => (k === "all" ? undefined : pipes.data?.counts[k]?.total);
+
+  const header = (
+    <View style={{ gap: 12, paddingBottom: 6 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
+        {chips.map((c) => <Chip key={c.key} label={c.label} count={countFor(c.key)} active={pipe === c.key} onPress={() => pickPipe(c.key)} />)}
+      </ScrollView>
+      {isMpf && canMeta ? <ChannelBoxes channel={channel} onChange={pickChannel} range={range} /> : null}
+      {isMpf && canMeta && channel === "meta" ? (
+        <Pressable onPress={() => setFormsOpen(true)} style={st.formBtn}>
+          <Ionicons name="document-text-outline" size={17} color="#0082FB" />
+          <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: colors.text }} numberOfLines={1}>{form ? form.name : `All lead forms${forms.data?.length ? ` (${forms.data.length})` : ""}`}</Text>
+          {formId ? <Ionicons name="close-circle" size={18} color={colors.textFaint} onPress={() => setFormId(null)} /> : <Ionicons name="chevron-down" size={17} color={colors.textMuted} />}
+        </Pressable>
+      ) : null}
+      <View style={{ marginRight: -16 }}><RangeBar value={range} onChange={setRange} allowAll /></View>
+
+      {summary ? (
+        <View style={st.summary}>
+          <Stat label="Total" value={summary.total} active={view === "all" && !filters.statusId} onPress={() => { setView("all"); setFilters((f) => ({ ...f, statusId: "" })); }} />
+          <Stat label="New" value={summary.new_leads} tone={colors.primary} active={view === "new"} onPress={newStatusId ? () => setView("new") : undefined} />
+          <Stat label="Today" value={summary.today} active={range?.preset === "today"} onPress={() => setRange(todayRange())} />
+          <Stat label="Unassigned" value={summary.unassigned} tone={summary.unassigned ? colors.warning : undefined} active={view === "unassigned"} onPress={can("lead.view_all") ? () => setView("unassigned") : undefined} />
+          <Stat label="Overdue" value={summary.overdue} tone={summary.overdue ? colors.danger : undefined} />
+          <Stat label="Converted" value={summary.converted} tone={colors.success} active={!!convertedStatusId && filters.statusId === String(convertedStatusId)}
+            onPress={convertedStatusId ? () => { setView("all"); setFilters((f) => ({ ...f, statusId: String(convertedStatusId) })); } : undefined} />
+        </View>
+      ) : null}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
+        {views.map((v) => <Chip key={v.key} label={v.label} icon={v.icon} active={view === v.key} onPress={() => setView(v.key)} />)}
+      </ScrollView>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <ToolBtn icon="options-outline" label="Filters" badge={nFilters} onPress={() => setFilterOpen(true)} />
+        <ToolBtn icon="swap-vertical-outline" label={SORTS.find((s) => s.key === sort)!.label} onPress={() => setSortOpen(true)} />
+        {nFilters || view !== "all" || search ? (
+          <Pressable onPress={() => { void Haptics.selectionAsync(); clearAll(); }} hitSlop={8}><Text style={{ color: colors.primary, fontWeight: "600", fontSize: 13.5 }}>Clear</Text></Pressable>
+        ) : null}
+        <Text style={{ marginLeft: "auto", fontSize: 12.5, color: colors.textMuted }}>{total !== undefined ? `${total.toLocaleString("en-IN")} leads` : ""}</Text>
+      </View>
+      <Text style={{ fontSize: 11.5, color: colors.textFaint }}>Long-press a lead to select several.</Text>
+    </View>
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.page }}>
-      <Header title="Leads" subtitle={total !== undefined ? `${total.toLocaleString("en-IN")} in this view` : " "} />
-      <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 10 }}>
-        <SearchBar value={text} onChangeText={setText} placeholder="Search name, phone, email or ID" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 16 }} style={{ marginRight: -16 }}>
-          {filters.map((f) => <Chip key={f.key} label={f.label} count={countFor(f.key)} active={filter === f.key} onPress={() => pickFilter(f.key)} />)}
-        </ScrollView>
-        {isMpf && canMeta ? <ChannelBoxes channel={channel} onChange={pickChannel} range={range} /> : null}
-        {isMpf && canMeta && channel === "meta" ? (
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <Chip label="Genuine leads" icon="checkmark-circle-outline" active={!junkOnly} onPress={() => setJunkOnly(false)} />
-            <Chip label="Junk & test" icon="alert-circle-outline" count={junkCount.data} active={junkOnly} onPress={() => setJunkOnly(true)} />
-          </View>
-        ) : null}
-        {isMpf && canMeta && channel === "meta" ? (
-          <Pressable onPress={() => setFormsOpen(true)} style={st.formBtn}>
-            <Ionicons name="document-text-outline" size={17} color="#0082FB" />
-            <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: colors.text }} numberOfLines={1}>{form ? form.name : `All lead forms${forms.data?.length ? ` (${forms.data.length})` : ""}`}</Text>
-            {formId ? <Ionicons name="close-circle" size={18} color={colors.textFaint} onPress={() => setFormId(null)} /> : <Ionicons name="chevron-down" size={17} color={colors.textMuted} />}
-          </Pressable>
-        ) : null}
-        <View style={{ marginRight: -16 }}><RangeBar value={range} onChange={setRange} allowAll /></View>
+      <View style={[st.head, { paddingTop: insets.top + 10 }]}>
+        <Text style={st.title}>Leads</Text>
+        {can("lead.channel.client") ? <HeadBtn icon="briefcase-outline" label="Client leads" onPress={() => router.push("/client-leads")} /> : null}
+        {can("lead.export") ? <HeadBtn icon="download-outline" label="Export CSV" busy={exporting} onPress={() => void doExport()} /> : null}
       </View>
-      {q.isLoading ? <Loading /> : q.isError ? <ErrorView message={apiMessage(q.error)} onRetry={() => void q.refetch()} /> : (
-        <FlatList
-          data={rows}
-          keyExtractor={(l) => String(l.id)}
-          renderItem={({ item }) => <LeadCard lead={item} />}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, gap: 10, paddingBottom: 130 }}
-          showsVerticalScrollIndicator={false}
-          onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && q.fetchNextPage()}
-          onEndReachedThreshold={0.4}
-          refreshControl={<RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} tintColor={colors.primary} colors={[colors.primary]} />}
-          ListEmptyComponent={<EmptyState icon="people-outline" title="No leads found" text={search ? "Try a different name, number or ID." : "Nothing matches this filter yet."} />}
-          ListFooterComponent={q.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ margin: 16 }} /> : undefined}
-        />
-      )}
+      <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
+        <SearchBar value={text} onChangeText={setText} placeholder="Search name, phone, email, lead ID" />
+      </View>
+      <LeadList params={params} header={header} onTotal={onTotal} bottomOffset={Math.max(insets.bottom, 10) + 80}
+        emptyText={search ? "Try a different name, number or lead ID." : undefined}
+        onRefresh={() => void qc.invalidateQueries({ queryKey: ["pipelines"] })} />
+
+      <LeadFilterSheet open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onApply={setFilters} showWebsite={pipe === "all"} formTypes={formTypes} />
+      <SortSheet open={sortOpen} onClose={() => setSortOpen(false)} value={sort} onChange={setSort} />
       <Sheet open={formsOpen} onClose={() => setFormsOpen(false)} title="Meta lead forms">
         {forms.isLoading ? <Loading /> : !forms.data?.length ? <EmptyState icon="document-text-outline" title="No lead forms yet" text="Forms appear once Meta is connected." /> : (
-          <View style={{ backgroundColor: "#fff", borderRadius: 18, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
+          <View style={{ backgroundColor: colors.card, borderRadius: radius.card, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
             <Pressable onPress={() => { setFormId(null); setFormsOpen(false); }} style={[st.allForms, !formId && { backgroundColor: colors.primarySoft }]}>
               <Text style={{ flex: 1, fontSize: 14.5, fontWeight: "700", color: colors.text }}>All lead forms</Text>
               {!formId ? <Ionicons name="checkmark-circle" size={18} color={colors.primary} /> : null}
@@ -183,12 +276,23 @@ function LeadsScreen({ initialRange, initialFilter, initialChannel, initialFormI
 }
 
 const st = StyleSheet.create({
-  box: { flex: 1, backgroundColor: "#fff", borderRadius: 18, padding: 12, gap: 10, borderWidth: 1.5, borderColor: "transparent", ...shadow.card },
-  boxActive: { borderColor: colors.primary, backgroundColor: "#FBFAFF" },
-  boxTitle: { flexShrink: 1, fontSize: 14.5, fontWeight: "800", color: colors.text },
-  boxNum: { fontSize: 16, fontWeight: "800", color: colors.text },
+  head: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingBottom: 10, backgroundColor: colors.page },
+  title: { flex: 1, fontSize: 22, fontWeight: "700", color: colors.text, letterSpacing: -0.3 },
+  headBtn: { width: 40, height: 40, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" },
+  box: { flex: 1, backgroundColor: colors.card, borderRadius: radius.card, padding: 12, gap: 10, borderWidth: 1, borderColor: colors.border, ...shadow.card },
+  boxActive: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  boxTitle: { flexShrink: 1, fontSize: 14, fontWeight: "700", color: colors.text },
+  boxNum: { fontSize: 16, fontWeight: "700", color: colors.text },
   boxLbl: { fontSize: 11, color: colors.textMuted },
   webIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: "#E6F7F4", alignItems: "center", justifyContent: "center" },
-  formBtn: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "#fff", borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.border },
+  formBtn: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: radius.lg, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.border },
   allForms: { flexDirection: "row", alignItems: "center", paddingHorizontal: 14, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: colors.border },
+  summary: { flexDirection: "row", flexWrap: "wrap", backgroundColor: colors.card, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: 6, ...shadow.card },
+  stat: { width: "33.33%", paddingVertical: 8, paddingHorizontal: 8, borderRadius: radius.lg, gap: 1 },
+  statOn: { backgroundColor: colors.primarySoft },
+  statNum: { fontSize: 17, fontWeight: "700", color: colors.text },
+  statLbl: { fontSize: 11.5, color: colors.textMuted, fontWeight: "500" },
+  tool: { flexDirection: "row", alignItems: "center", gap: 6, height: 36, paddingHorizontal: 12, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, maxWidth: 170 },
+  toolOn: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  badge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
 });

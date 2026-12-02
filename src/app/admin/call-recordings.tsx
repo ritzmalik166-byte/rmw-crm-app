@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { CallCard } from "@/components/AiCalls";
 import { Sheet, StackHeader } from "@/components/kit";
 import { Avatar, Badge, Chip, EmptyState, ErrorView, Loading, Screen, SearchBar, T, type IconName } from "@/components/ui";
@@ -22,10 +23,10 @@ const LOGOS: Record<string, number> = {
 function SiteMark({ code, size }: { code: string; size: number }) {
   const tone = websiteTone[code] || { bg: colors.primarySoft, fg: colors.primary, solid: colors.primary };
   return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: "#FAF8FF", borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: size, height: size, borderRadius: size * 0.3, backgroundColor: colors.page, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center" }}>
       {LOGOS[code]
         ? <Image source={LOGOS[code]} style={{ width: size * 0.72, height: size * 0.72 }} resizeMode="contain" />
-        : <Text style={{ color: tone.fg, fontWeight: "900", fontSize: size * 0.28 }}>{code}</Text>}
+        : <Text style={{ color: tone.fg, fontWeight: "700", fontSize: size * 0.28 }}>{code}</Text>}
     </View>
   );
 }
@@ -84,7 +85,7 @@ export default function CallRecordings() {
               {sites.map((w) => (
                 <Pressable key={w.code} onPress={() => pick(w.code)} style={({ pressed }) => [st.tile, pressed && { transform: [{ scale: 0.97 }] }]}>
                   <SiteMark code={w.code} size={72} />
-                  <Text style={{ fontWeight: "800", fontSize: 15, color: colors.text, textAlign: "center" }} numberOfLines={2}>{w.name || w.code}</Text>
+                  <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text, textAlign: "center" }} numberOfLines={2}>{w.name || w.code}</Text>
                   <Text style={{ fontSize: 11, letterSpacing: 2, color: colors.textFaint, fontWeight: "700" }}>{w.code}</Text>
                   <View style={st.count}><Ionicons name="headset" size={12} color={colors.primary} /><Text style={{ color: colors.primary, fontWeight: "700", fontSize: 12 }}>{w.count} recording{w.count === 1 ? "" : "s"}</Text></View>
                 </Pressable>
@@ -176,13 +177,13 @@ export default function CallRecordings() {
 
 const st = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { flexBasis: "47%", flexGrow: 1, alignItems: "center", gap: 8, backgroundColor: colors.card, borderRadius: 22, paddingVertical: 22, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, ...shadow.card },
+  tile: { flexBasis: "47%", flexGrow: 1, alignItems: "center", gap: 8, backgroundColor: colors.card, borderRadius: 16, paddingVertical: 22, paddingHorizontal: 12, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   count: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: colors.primarySoft, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   stats: { flexDirection: "row", gap: 8 },
   stat: { flex: 1, backgroundColor: colors.card, borderRadius: 16, padding: 10, gap: 2, borderWidth: 1, borderColor: colors.border, alignItems: "flex-start" },
-  statValue: { fontSize: 17, fontWeight: "800", color: colors.text },
+  statValue: { fontSize: 17, fontWeight: "700", color: colors.text },
   statLabel: { fontSize: 11, color: colors.textMuted, fontWeight: "600" },
-  list: { backgroundColor: colors.card, borderRadius: 20, borderWidth: 1, borderColor: colors.border, overflow: "hidden", ...shadow.card },
+  list: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: "hidden", ...shadow.card },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
   openLead: { flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.primarySoft, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6 },
 });

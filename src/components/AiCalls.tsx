@@ -4,7 +4,8 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-au
 import * as Haptics from "expo-haptics";
 import * as Sharing from "expo-sharing";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Easing, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Badge, Button, EmptyState, ErrorView, Loading, type IconName } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
 import {
@@ -13,7 +14,7 @@ import {
 } from "@/lib/aicall";
 import { formatDateTime } from "@/lib/format";
 import { confirm, useAction } from "@/lib/hooks";
-import { colors, shadow } from "@/lib/theme";
+import { colors, radius, shadow } from "@/lib/theme";
 import { useAuth } from "@/providers/AuthProvider";
 
 const BARS = 46;
@@ -126,7 +127,7 @@ export function WaveformPlayer({ call }: { call: AiCall }) {
           {peaks.map((p, i) => {
             const played = i < head;
             const near = status.playing && Math.abs(i - head) < 2.5;
-            const bar = <View style={[st.bar, { height: `${p * 100}%`, backgroundColor: played ? colors.primary : "#D8D2EE" }]} />;
+            const bar = <View style={[st.bar, { height: `${p * 100}%`, backgroundColor: played ? colors.primary : colors.border }]} />;
             return near ? (
               <Animated.View key={i} style={{ flex: 1, height: "100%", justifyContent: "center", transform: [{ scaleY: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }) }] }}>{bar}</Animated.View>
             ) : (
@@ -174,7 +175,7 @@ export function CallCard({ call, onCancel, cancelling, flat }: { call: AiCall; o
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             <Badge label={st0.label} bg={st0.bg} fg={st0.fg} />
             {call.outcome_label ? <Badge label={call.outcome_label} bg={outcomeTone.bg} fg={outcomeTone.fg} /> : null}
-            {call.provider === "simulator" ? <Badge label="Simulated" bg="#EEF0F5" fg="#4A5070" /> : null}
+            {call.provider === "simulator" ? <Badge label="Simulated" bg={colors.page} fg={colors.textMuted} /> : null}
           </View>
           <Text style={st.meta}>
             {call.status === "SCHEDULED" ? "Calls " : ""}{formatDateTime(when)} · attempt {call.attempt}
@@ -293,7 +294,7 @@ const st = StyleSheet.create({
   bubbleAgent: { backgroundColor: "#fff", borderTopLeftRadius: 4, borderWidth: 1, borderColor: colors.border },
   bubbleCustomer: { backgroundColor: colors.primary, borderTopRightRadius: 4 },
   who: { fontSize: 10, fontWeight: "800", letterSpacing: 0.6, color: colors.textMuted, marginBottom: 2 },
-  player: { backgroundColor: "#FBFAFF", borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 },
+  player: { backgroundColor: colors.page, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 8 },
   play: { width: 50, height: 50, borderRadius: 25, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", ...shadow.float },
   track: { flex: 1, height: 56, flexDirection: "row", alignItems: "center", gap: 2 },
   bar: { width: "100%", borderRadius: 3, minHeight: 4 },

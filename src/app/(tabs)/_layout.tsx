@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, Tabs } from "expo-router";
 import type { ComponentProps } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IconName } from "@/components/ui";
-import { colors, gradients, shadow } from "@/lib/theme";
+import { colors, shadow } from "@/lib/theme";
 import { useAuth } from "@/providers/AuthProvider";
 
 type BottomTabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -35,9 +35,9 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                   onPress={() => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push("/lead/new"); }}
                   style={({ pressed }) => [st.fabRing, pressed && { transform: [{ scale: 0.94 }] }]}
                 >
-                  <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.fab}>
+                  <View style={st.fab}>
                     <Ionicons name="add" size={30} color="#fff" />
-                  </LinearGradient>
+                  </View>
                 </Pressable>
               ) : null}
             </View>
@@ -48,7 +48,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         const tab = TABS[name];
         if (!route || !tab) return null;
         const focused = state.index === i;
-        const tint = focused ? colors.primary : colors.textFaint;
+        const tint = focused ? colors.primary : colors.textMuted;
         return (
           <Pressable
             key={route.key}
@@ -62,7 +62,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
             }}
             style={st.item}
           >
-            <Ionicons name={(focused ? tab.icon : `${tab.icon}-outline`) as IconName} size={23} color={tint} />
+            <View style={[st.pill, focused && { backgroundColor: colors.primarySoft }]}><Ionicons name={(focused ? tab.icon : `${tab.icon}-outline`) as IconName} size={21} color={tint} /></View>
             <Text style={[st.label, { color: tint }]}>{tab.label}</Text>
           </Pressable>
         );
@@ -84,9 +84,10 @@ export default function TabsLayout() {
 }
 
 const st = StyleSheet.create({
-  wrap: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "flex-end", backgroundColor: "#fff", borderTopLeftRadius: 26, borderTopRightRadius: 26, paddingTop: 8, ...shadow.float },
-  item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, height: 52 },
-  label: { fontWeight: "600", fontSize: 11.5 },
-  fabRing: { marginTop: -34, padding: 5, borderRadius: 40, backgroundColor: "#fff" },
-  fab: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", ...shadow.float },
+  wrap: { position: "absolute", left: 0, right: 0, bottom: 0, flexDirection: "row", alignItems: "flex-end", backgroundColor: colors.card, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: 6 },
+  item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, height: 52 },
+  pill: { width: 52, height: 28, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  label: { fontWeight: "600", fontSize: 11 },
+  fabRing: { marginTop: -26, padding: 4, borderRadius: 40, backgroundColor: colors.card },
+  fab: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary, ...shadow.card },
 });

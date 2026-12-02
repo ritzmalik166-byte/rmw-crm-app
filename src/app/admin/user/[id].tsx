@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Group, ListRow, MultiSelectField, SelectField, StackHeader } from "@/components/kit";
 import { Avatar, Button, ErrorView, Input, Loading, Screen, T } from "@/components/ui";
 import { PASSWORD_RULES, strongPassword, useDepartments, useRoles, useTeams, useWebsites } from "@/lib/admin";

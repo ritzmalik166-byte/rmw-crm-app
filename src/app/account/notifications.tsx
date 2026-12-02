@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Group, StackHeader } from "@/components/kit";
 import { Button, ErrorView, Loading, Screen, T } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -36,7 +37,7 @@ function PrefsForm({ initial }: { initial: Pref[] }) {
                 <View style={{ flexDirection: "row", gap: 6 }}>
                   {CHANNELS.map(([k, label]) => (
                     <View key={k} style={st.channel}>
-                      <Switch value={p[k]} onValueChange={(v) => setPrefs((all) => all.map((x) => (x.type === p.type ? { ...x, [k]: v } : x)))} trackColor={{ true: colors.primary, false: "#D5D8E6" }} thumbColor="#fff" />
+                      <Switch value={p[k]} onValueChange={(v) => setPrefs((all) => all.map((x) => (x.type === p.type ? { ...x, [k]: v } : x)))} trackColor={{ true: colors.primary, false: colors.input }} thumbColor="#fff" />
                       <Text style={st.label}>{label}</Text>
                     </View>
                   ))}
@@ -51,7 +52,7 @@ function PrefsForm({ initial }: { initial: Pref[] }) {
 
 const st = StyleSheet.create({
   row: { padding: 14, gap: 10 },
-  divider: { borderBottomWidth: 1, borderBottomColor: "#F0F1F6" },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
   title: { fontSize: 15, fontWeight: "700", color: colors.text },
   channel: { flex: 1, alignItems: "center", gap: 2 },
   label: { fontSize: 12, color: colors.textMuted },

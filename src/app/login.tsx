@@ -3,7 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
-import { Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OtpInput } from "@/components/OtpInput";
 import { Button, Input } from "@/components/ui";
@@ -89,8 +90,8 @@ export default function Login() {
   if (step.kind === "intro") {
     return (
       <View style={{ flex: 1, backgroundColor: "#fff" }}>
-        <LinearGradient colors={["#EDE6FF", "#FFFFFF"]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
-        <View style={[st.orb, { top: -60, right: -80, width: 260, height: 260, backgroundColor: "#D9CCFF", opacity: 0.5 }]} />
+        <LinearGradient colors={[colors.primarySoft, colors.card]} start={{ x: 1, y: 0 }} end={{ x: 0, y: 0.6 }} style={StyleSheet.absoluteFill} />
+        <View style={[st.orb, { top: -60, right: -80, width: 260, height: 260, backgroundColor: colors.primarySoft, opacity: 0.6 }]} />
         <Animated.View style={[{ flex: 1, paddingTop: insets.top + 28, paddingHorizontal: 28, paddingBottom: insets.bottom + 24 }, fadeIn]}>
           <Brand />
           <Text style={[st.big, { marginTop: 44 }]}>Manage leads.</Text>
@@ -116,10 +117,10 @@ export default function Login() {
 
           <View style={{ flex: 1 }} />
           <Pressable onPress={() => { void Haptics.selectionAsync(); setStep({ kind: "credentials" }); }} style={({ pressed }) => [pressed && { transform: [{ scale: 0.98 }] }]}>
-            <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={st.cta}>
-              <Text style={{ color: "#fff", fontWeight: "700", fontSize: 17 }}>Get started</Text>
+            <View style={[st.cta, { backgroundColor: colors.primary }]}>
+              <Text style={{ color: "#fff", fontWeight: "700", fontSize: 16 }}>Get started</Text>
               <Ionicons name="arrow-forward" size={20} color="#fff" style={{ position: "absolute", right: 22 }} />
-            </LinearGradient>
+            </View>
           </Pressable>
           <Text style={st.footer}>Ritz Media World · Lead Management</Text>
         </Animated.View>
@@ -129,7 +130,7 @@ export default function Login() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#fff" }}>
-      <LinearGradient colors={["#FFFFFF", "#FFFFFF", "#F1ECFF"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[colors.card, colors.card, colors.page]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={StyleSheet.absoluteFill} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + 36, paddingHorizontal: 24, paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <Animated.View style={[{ alignItems: "center" }, fadeIn]}>
@@ -163,7 +164,7 @@ export default function Login() {
                   </View>
                   <Pressable
                     onPress={() => { void Haptics.selectionAsync(); setMode(mode === "password" ? "mobile" : "password"); setError(null); }}
-                    style={({ pressed }) => [st.alt, pressed && { backgroundColor: "#F8F6FE" }]}
+                    style={({ pressed }) => [st.alt, pressed && { backgroundColor: colors.page }]}
                   >
                     <Ionicons name={mode === "password" ? "phone-portrait-outline" : "mail-outline"} size={18} color={colors.primary} />
                     <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text }}>{mode === "password" ? "Sign in with mobile OTP" : "Sign in with email"}</Text>
@@ -189,7 +190,7 @@ export default function Login() {
                       <Text style={{ fontSize: 14, fontWeight: "600", color: colors.text }}>Trust this device</Text>
                       <Text style={st.hint}>Skip the code here for 30 days</Text>
                     </View>
-                    <Switch value={trust} onValueChange={setTrust} trackColor={{ true: colors.primary, false: "#DDD8EE" }} thumbColor="#fff" />
+                    <Switch value={trust} onValueChange={setTrust} trackColor={{ true: colors.primary, false: colors.input }} thumbColor="#fff" />
                   </View>
                   <Button title="Verify & sign in" size="lg" onPress={() => verify()} loading={busy} disabled={otp.length < 4} />
                   <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -219,7 +220,7 @@ function Brand({ center }: { center?: boolean }) {
   return (
     <View style={{ alignItems: center ? "center" : "flex-start", gap: 8 }}>
       <View style={st.logoTile}><Image source={require("../../assets/images/crm-icon.png")} style={{ width: 40, height: 40 }} resizeMode="contain" /></View>
-      <Text style={{ fontSize: 20, fontWeight: "800", color: colors.navy }}>RMW <Text style={{ color: colors.gold }}>CRM</Text></Text>
+      <Text style={{ fontSize: 20, fontWeight: "700", color: colors.navy }}>RMW <Text style={{ color: colors.gold }}>CRM</Text></Text>
     </View>
   );
 }
@@ -235,28 +236,28 @@ function ErrorLine({ text }: { text: string }) {
 
 const st = StyleSheet.create({
   orb: { position: "absolute", borderRadius: 999 },
-  logoTile: { width: 60, height: 60, borderRadius: 18, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow.card },
-  big: { color: colors.text, fontSize: 32, fontWeight: "800", letterSpacing: -0.9, lineHeight: 38 },
+  logoTile: { width: 60, height: 60, borderRadius: 16, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", ...shadow.card },
+  big: { color: colors.text, fontSize: 32, fontWeight: "700", letterSpacing: -0.9, lineHeight: 38 },
   lead: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 14, maxWidth: 330 },
-  illo: { flexDirection: "row", gap: 12, marginTop: 32, padding: 14, borderRadius: 24, backgroundColor: "rgba(239,234,255,0.7)" },
-  panelCard: { backgroundColor: "#fff", borderRadius: 18, padding: 14, gap: 12, ...shadow.card },
+  illo: { flexDirection: "row", gap: 12, marginTop: 32, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.page },
+  panelCard: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14, gap: 12, ...shadow.card },
   bars: { flexDirection: "row", alignItems: "flex-end", gap: 7, height: 80 },
   barCol: { flex: 1, borderRadius: 5, backgroundColor: colors.primary },
-  illoChip: { width: 50, height: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", ...shadow.card },
-  cta: { height: 58, borderRadius: 20, alignItems: "center", justifyContent: "center", ...shadow.float },
-  title: { color: colors.text, fontSize: 25, fontWeight: "800", letterSpacing: -0.6, marginTop: 22, textAlign: "center" },
+  illoChip: { width: 50, height: 50, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: "#fff", ...shadow.card },
+  cta: { height: 58, borderRadius: 16, alignItems: "center", justifyContent: "center", ...shadow.float },
+  title: { color: colors.text, fontSize: 25, fontWeight: "700", letterSpacing: -0.6, marginTop: 22, textAlign: "center" },
   sub: { color: colors.textMuted, fontSize: 15, lineHeight: 21, marginTop: 6, textAlign: "center", maxWidth: 300 },
   link: { color: colors.primary, fontWeight: "700", fontSize: 14, alignSelf: "flex-end" },
   linkInline: { color: colors.primary, fontWeight: "700", textDecorationLine: "underline" },
   hint: { color: colors.textMuted, fontSize: 13 },
   divider: { flexDirection: "row", alignItems: "center", gap: 12 },
   line: { flex: 1, height: 1, backgroundColor: colors.border },
-  alt: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 54, borderRadius: 16, borderWidth: 1.5, borderColor: colors.border, backgroundColor: "#fff" },
+  alt: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, height: 48, borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: "#fff" },
   secure: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   secureText: { color: colors.textMuted, fontSize: 12 },
   otpHead: { flexDirection: "row", alignItems: "center", gap: 12 },
-  otpIcon: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
-  trust: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#FAF9FE", borderRadius: 16, padding: 14 },
-  error: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.dangerSoft, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  otpIcon: { width: 48, height: 48, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
+  trust: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.page, borderRadius: 10, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  error: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.dangerSoft, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
   footer: { textAlign: "center", color: colors.textFaint, fontSize: 12, marginTop: 14 },
 });

@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { StackHeader } from "@/components/kit";
 import { RangeBar, type Range } from "@/components/RangeBar";
 import { EmptyState, ErrorView, Loading } from "@/components/ui";
@@ -53,7 +54,7 @@ export default function AuditLog() {
 }
 
 const st = StyleSheet.create({
-  card: { backgroundColor: "#fff", borderRadius: 16, padding: 12, gap: 3, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 12, gap: 3, ...shadow.card },
   action: { flex: 1, fontSize: 14.5, fontWeight: "700", color: colors.text },
   meta: { fontSize: 12.5, color: colors.textMuted },
 });

@@ -9,10 +9,10 @@ export type Pipeline = { key: PipelineKey; title: string; short: string; site: s
 
 /** The business pipelines shown on Home and as Leads filters. Order matches the web dashboard. */
 export const PIPELINES: Pipeline[] = [
-  { key: "mpf", title: "MPF Leads", short: "MPF", site: "MyPropertyFact", logo: require("../../assets/images/mpf-mark.png"), tone: "#13A89A" },
-  { key: "rmw", title: "RMW Leads", short: "RMW", site: "Ritz Media World", logo: require("../../assets/images/rmw-mark.png"), tone: "#E8A23A" },
-  { key: "ct", title: "CT Leads", short: "CT", site: "Contenaissance", logo: require("../../assets/images/ct-mark.png"), tone: "#7C5CFF" },
-  { key: "ctmpl", title: "CTMPL Leads", short: "CTMPL", site: "Creative Thinks Media", tone: "#D6409F" },
+  { key: "mpf", title: "MPF Leads", short: "MPF", site: "MyPropertyFact", logo: require("../../assets/images/mpf-mark.png"), tone: "#14B8A6" },
+  { key: "rmw", title: "RMW Leads", short: "RMW", site: "Ritz Media World", logo: require("../../assets/images/rmw-mark.png"), tone: "#E11D48" },
+  { key: "ct", title: "CT Leads", short: "CT", site: "Contenaissance", logo: require("../../assets/images/ct-mark.png"), tone: "#9333EA" },
+  { key: "ctmpl", title: "CTMPL Leads", short: "CTMPL", site: "Creative Thinks Media", tone: "#10B981" },
 ];
 
 export const pipelineFor = (code?: string | null) => PIPELINES.find((p) => p.short === code);

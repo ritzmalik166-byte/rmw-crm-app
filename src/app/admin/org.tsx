@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { Fab, MultiSelectField, SelectField, Sheet, StackHeader } from "@/components/kit";
 import { Badge, Button, ErrorView, Input, Loading, Screen, T } from "@/components/ui";
 import { useDepartments, useTeams, useWebsites, type Department, type Team } from "@/lib/admin";
@@ -115,7 +116,7 @@ export default function Org() {
             <Pressable key={d.id} onPress={() => (canDept ? setEditDept(d) : Alert.alert(d.name, d.description || undefined))} style={st.card}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={st.name}>{d.name}</Text>
-                {!d.is_active ? <Badge label="Inactive" bg="#EEF0F5" fg="#4A5070" /> : null}
+                {!d.is_active ? <Badge label="Inactive" bg="#F1F5F9" fg="#475569" /> : null}
               </View>
               <Text style={st.meta}>{d.team_count} team(s) · {d.user_count} user(s)</Text>
             </Pressable>
@@ -124,7 +125,7 @@ export default function Org() {
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Text style={st.name}>{t.name}</Text>
                 {t.website_code ? <Badge label={t.website_code} bg={colors.primarySoft} fg={colors.primary} /> : null}
-                {!t.is_active ? <Badge label="Inactive" bg="#EEF0F5" fg="#4A5070" /> : null}
+                {!t.is_active ? <Badge label="Inactive" bg="#F1F5F9" fg="#475569" /> : null}
               </View>
               <Text style={st.meta}>{t.department_name} · {t.member_count} member(s)</Text>
             </Pressable>
@@ -139,11 +140,11 @@ export default function Org() {
 }
 
 const st = StyleSheet.create({
-  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 6, backgroundColor: "#E9EBF3", borderRadius: 16, padding: 4 },
-  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 12 },
+  tabs: { flexDirection: "row", marginHorizontal: 16, marginBottom: 6, backgroundColor: "#F1F5F9", borderRadius: 10, padding: 4 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: 8 },
   tabOn: { backgroundColor: "#fff", ...shadow.card },
-  card: { backgroundColor: "#fff", borderRadius: 20, padding: 16, gap: 4, ...shadow.card },
+  card: { backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 4, ...shadow.card },
   name: { fontSize: 16, fontWeight: "700", color: colors.text },
   meta: { fontSize: 13, color: colors.textMuted },
-  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fff", borderRadius: 16, padding: 14 },
+  switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 14 },
 });

@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { MultiSelectField, SelectField, Sheet, StackHeader } from "@/components/kit";
 import { Badge, Button, Card, ErrorView, Input, Loading, Screen, T, type IconName } from "@/components/ui";
 import { api, apiMessage } from "@/lib/api";
@@ -154,7 +155,7 @@ function Editor({ data }: { data: AiOverview }) {
     <Screen>
       <TurnOnSheet open={onOpen} onClose={() => setOnOpen(false)} data={data} loading={power.isPending} onConfirm={() => power.mutate(true)} />
 
-      <View style={[st.banner, { backgroundColor: on ? colors.successSoft : colors.dangerSoft, borderColor: on ? "#BDE9D3" : "#F6C7C9" }]}>
+      <View style={[st.banner, { backgroundColor: on ? colors.successSoft : colors.dangerSoft, borderColor: on ? "#A7F3D0" : "#FECACA" }]}>
         <View style={[st.dot, { backgroundColor: on ? colors.success : colors.danger }]} />
         <Text style={{ flex: 1, color: on ? colors.success : colors.danger, fontWeight: "600", fontSize: 13.5 }}>
           {on ? "AI calling is ON. Calls go out according to the settings below." : "AI calling is OFF. No calls are placed; queued calls wait."}
@@ -277,10 +278,10 @@ const st = StyleSheet.create({
   banner: { flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12 },
   dot: { width: 10, height: 10, borderRadius: 5 },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  stat: { flexGrow: 1, flexBasis: "45%", backgroundColor: colors.card, borderRadius: 18, padding: 12, gap: 4, borderWidth: 1, borderColor: colors.border, ...shadow.card },
+  stat: { flexGrow: 1, flexBasis: "45%", backgroundColor: colors.card, borderRadius: 16, padding: 12, gap: 4, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   statIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   statLabel: { fontSize: 11.5, color: colors.textMuted, fontWeight: "600" },
-  statValue: { fontSize: 20, color: colors.text, fontWeight: "800" },
+  statValue: { fontSize: 20, color: colors.text, fontWeight: "700" },
   link: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.card, borderRadius: 16, padding: 14, borderWidth: 1, borderColor: colors.border },
   profile: { gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 12 },
   recent: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },

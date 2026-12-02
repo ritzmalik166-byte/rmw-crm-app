@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "@/components/Typography";
 import { StackHeader } from "@/components/kit";
 import { RangeBar, rangeLabel, type Range } from "@/components/RangeBar";
 import { Card, ErrorView, Loading, Screen } from "@/components/ui";
@@ -30,7 +31,7 @@ function Bars({ rows, color = colors.primary }: { rows: { label: string; value: 
         <View key={r.label} style={{ gap: 5 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
             <Text style={{ flex: 1, fontSize: 14, fontWeight: "600", color: colors.text }} numberOfLines={1}>{r.label}</Text>
-            <Text style={{ fontSize: 14, fontWeight: "800", color: colors.text }}>{r.value}</Text>
+            <Text style={{ fontSize: 14, fontWeight: "700", color: colors.text }}>{r.value}</Text>
           </View>
           <View style={st.track}><View style={[st.fill, { width: `${(r.value / max) * 100}%`, backgroundColor: r.color ?? color }]} /></View>
           {r.sub ? <Text style={{ fontSize: 12, color: colors.textMuted }}>{r.sub}</Text> : null}
@@ -82,9 +83,9 @@ export default function Analytics() {
 
 const st = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  tile: { flexBasis: "47%", flexGrow: 1, backgroundColor: "#fff", borderRadius: 20, padding: 16, ...shadow.card },
-  tileValue: { fontSize: 26, fontWeight: "800", letterSpacing: -0.6 },
+  tile: { flexBasis: "47%", flexGrow: 1, backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, padding: 16, ...shadow.card },
+  tileValue: { fontSize: 26, fontWeight: "700", letterSpacing: -0.6 },
   tileLabel: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
-  track: { height: 8, borderRadius: 4, backgroundColor: "#EEF0F6", overflow: "hidden" },
+  track: { height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: "hidden" },
   fill: { height: 8, borderRadius: 4 },
 });
